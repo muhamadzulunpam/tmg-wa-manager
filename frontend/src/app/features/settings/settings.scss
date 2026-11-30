@@ -1,0 +1,78 @@
+:host {
+  display: block;
+}
+
+.channel-list {
+  display: grid;
+}
+
+.channel-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--ui-s-3);
+  padding: 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-r);
+  background: var(--ui-surface);
+  transition: border-color var(--ui-t), background var(--ui-t);
+
+  /* Badge channel panjang boleh turun baris supaya tidak melebar keluar layout */
+  .status-pill {
+    margin-left: auto;
+  }
+
+  & + & {
+    margin-top: var(--ui-s-2);
+  }
+
+  &:hover {
+    border-color: var(--ui-border-strong);
+  }
+
+  strong {
+    font-size: 0.86rem;
+    font-weight: 600;
+  }
+}
+
+.channel-row--off {
+  background: var(--ui-surface-2);
+
+  .channel-row__icon {
+    background: var(--ui-surface-3);
+    color: var(--ui-muted);
+  }
+}
+
+.channel-row__icon {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--ui-r-sm);
+  display: grid;
+  place-items: center;
+  flex: 0 0 30px;
+  background: var(--ui-success-soft);
+  color: var(--ui-success-text);
+}
+
+.check-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 10px;
+
+  li {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--ui-s-2);
+    line-height: 1.55;
+  }
+
+  .app-icon {
+    margin-top: 3px;
+    color: var(--ui-success);
+    flex: 0 0 auto;
+  }
+}

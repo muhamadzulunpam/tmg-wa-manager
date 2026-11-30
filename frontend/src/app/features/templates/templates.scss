@@ -1,0 +1,38 @@
+:host {
+  display: block;
+}
+
+.wa-message {
+  max-height: 220px;
+}
+
+.tpl-card__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-s-2);
+  margin-top: var(--ui-s-3);
+  padding-top: var(--ui-s-3);
+  border-top: 1px solid var(--ui-border);
+}
+
+/* Chip penyisip variabel di dalam editor template */
+.var-chip {
+  font-family: var(--ui-mono);
+  font-size: 0.72rem;
+  padding: 2px 7px;
+  border: 1px solid var(--ui-border);
+}
+
+.tpl-editor {
+  font-family: var(--ui-mono);
+  font-size: 0.82rem;
+  line-height: 1.6;
+}
+
+.preview-empty {
+  border: 1px dashed var(--ui-border-strong);
+  border-radius: var(--ui-r-lg);
+  padding: var(--ui-s-6);
+  text-align: center;
+  color: var(--ui-muted);
+}

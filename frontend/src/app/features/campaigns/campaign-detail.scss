@@ -1,0 +1,29 @@
+:host {
+  display: block;
+}
+
+.progress {
+  height: 8px;
+  width: 100%;
+  border-radius: 999px;
+  background: var(--ui-surface-3);
+}
+
+.progress-bar {
+  background: var(--ui-accent);
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+
+.detail-progress {
+  max-width: 520px;
+}
+
+/* Butir metadata kecil: ikon + teks rata vertikal */
+.meta-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.78rem;
+  color: var(--ui-muted);
+}

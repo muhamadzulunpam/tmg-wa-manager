@@ -1,0 +1,21 @@
+# .NET
+backend/**/bin/
+backend/**/obj/
+*.user
+.vs/
+
+# Angular / Node
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+frontend/npm-debug.log*
+
+# Rahasia: secret disimpan di user-secrets / environment, bukan di git
+**/appsettings.Production.json
+*.pfx
+*.env
+
+# Editor & OS
+.DS_Store
+Thumbs.db
+*.swp

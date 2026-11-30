@@ -1,0 +1,93 @@
+<app-page-header
+  title="Daftar Opt-Out"
+  icon="opt-out"
+  subtitle="Kontak yang meminta tidak dikirim pesan. Daftar ini dipatuhi otomatis oleh sistem."
+>
+  <a class="btn btn-outline-secondary btn-sm" routerLink="/contacts">
+    <app-icon name="users" [size]="15" /> Kelola kontak
+  </a>
+  <button class="btn btn-sm btn-primary" type="button" (click)="load()" [disabled]="loading()">
+    <app-icon name="refresh" [size]="15" /> Muat ulang
+  </button>
+</app-page-header>
+
+<div class="notice app-section mb-3">
+  <app-icon name="shield-check" [size]="16" />
+  <span>
+    Menandai opt-out tidak menghapus kontak. Data tetap disimpan untuk keperluan audit, tetapi kontak
+    <strong>dikecualikan</strong> saat menambah penerima campaign dan konfirmasi pengiriman akan ditolak oleh API.
+  </span>
+</div>
+
+@if (error(); as message) {
+  <div class="alert alert-danger">
+    <app-icon name="circle-alert" [size]="16" />
+    <span>{{ message }}</span>
+  </div>
+}
+
+<div class="table-wrap">
+  @if (loading()) {
+    <div class="d-flex align-items-center justify-content-center gap-2 p-4 text-muted">
+      <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Memuat…
+    </div>
+  } @else if (items().length === 0) {
+    <app-empty-state
+      icon="shield-check"
+      title="Tidak ada kontak opt-out"
+      description="Semua kontak yang tersimpan masih boleh menerima pesan (selama consent-nya Granted)."
+    />
+  } @else {
+    <div class="table-responsive">
+      <table class="table align-middle">
+        <thead>
+          <tr>
+            <th>Nama</th>
+            <th>Nomor</th>
+            <th>Sumber permintaan</th>
+            <th>Alasan</th>
+            <th>Tanggal</th>
+            <th>Consent terakhir</th>
+            <th class="text-end">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (c of items(); track c.id) {
+            <tr>
+              <td>
+                <div class="d-flex align-items-center gap-2">
+                  <span class="ui-avatar ui-avatar--muted">{{ c.fullName | initials }}</span>
+                  <span class="cell-strong">{{ c.fullName }}</span>
+                </div>
+              </td>
+              <td><span class="code-chip">{{ c.phoneNumber }}</span></td>
+              <td>
+                <span class="status-pill status-pill--muted">{{ (c.optedOutSource || 'ManualInput') | statusLabel }}</span>
+              </td>
+              <td class="text-muted small">{{ c.optOutReason || '-' }}</td>
+              <td class="small text-nowrap ui-num">{{ c.optedOutAt | dateTime }}</td>
+              <td class="small">{{ c.consentStatus | statusLabel }}</td>
+              <td class="text-end">
+                <div class="table-actions">
+                  <button
+                    class="btn btn-sm btn-icon btn-outline-secondary"
+                    type="button"
+                    (click)="optIn(c)"
+                    data-tip="Cabut opt-out"
+                    aria-label="Cabut opt-out untuk {{ c.fullName }}"
+                  >
+                    <app-icon name="undo" [size]="15" />
+                  </button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="px-3 pb-3">
+      <app-pagination [page]="page()" [total]="total()" [pageSize]="pageSize" (pageChange)="goToPage($event)" />
+    </div>
+  }
+</div>

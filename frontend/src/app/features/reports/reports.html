@@ -1,0 +1,211 @@
+<app-page-header
+  title="Laporan Campaign"
+  icon="reports"
+  subtitle="Rekap hasil pencatatan manual per campaign. Angka adalah catatan admin, bukan konfirmasi delivery WhatsApp."
+>
+  <button class="btn btn-outline-secondary btn-sm no-print" type="button" (click)="print()">
+    <app-icon name="printer" [size]="15" /> Cetak
+  </button>
+  <button class="btn btn-primary btn-sm no-print" type="button" (click)="exportExcel()" [disabled]="!report()">
+    <app-icon name="download" [size]="15" /> Export Excel
+  </button>
+</app-page-header>
+
+@if (error(); as message) {
+  <div class="alert alert-danger">
+    <app-icon name="circle-alert" [size]="16" />
+    <span>{{ message }}</span>
+  </div>
+}
+
+<div class="filter-bar no-print">
+  <div class="filter-bar__field">
+    <label for="r-from">Dari tanggal</label>
+    <input id="r-from" class="form-control form-control-sm" type="date" [value]="from()" (change)="setFilter('from', $event)" />
+  </div>
+  <div class="filter-bar__field">
+    <label for="r-to">Sampai tanggal</label>
+    <input id="r-to" class="form-control form-control-sm" type="date" [value]="to()" (change)="setFilter('to', $event)" />
+  </div>
+  <div class="filter-bar__field filter-bar__field--wide">
+    <label for="r-camp">Campaign</label>
+    <select id="r-camp" class="form-select form-select-sm" (change)="setFilter('campaignId', $event)">
+      <option value="">Semua campaign</option>
+      @for (c of campaigns(); track c.id) {
+        <option [value]="c.id" [selected]="campaignId() === c.id.toString()">{{ c.campaignName }}</option>
+      }
+    </select>
+  </div>
+  <div class="filter-bar__field filter-bar__field--action">
+    <button class="btn btn-sm btn-outline-secondary" type="button" (click)="reset()">
+      <app-icon name="reset" [size]="15" /> Reset filter
+    </button>
+  </div>
+</div>
+
+@if (report(); as rep) {
+  <section class="app-card app-section">
+    <div class="app-card__body report-meta">
+      <div>
+        <p class="small text-muted mb-0">Dibuat</p>
+        <strong class="ui-num">{{ rep.meta.generatedAtUtc | dateTime }}</strong>
+      </div>
+      <div>
+        <p class="small text-muted mb-0">Oleh</p>
+        <strong>{{ rep.meta.generatedBy }}</strong>
+      </div>
+      <div>
+        <p class="small text-muted mb-0">Periode data</p>
+        <strong class="ui-num">{{ rep.meta.dateFrom || 'awal' }} — {{ rep.meta.dateTo || 'sekarang' }}</strong>
+      </div>
+      <div>
+        <p class="small text-muted mb-0">Jumlah campaign</p>
+        <strong class="ui-num">{{ rep.rows.length }}</strong>
+      </div>
+    </div>
+  </section>
+
+  <div class="notice app-section">
+    <app-icon name="info" [size]="16" />
+    <span>{{ rep.meta.disclaimer }}</span>
+  </div>
+
+  <div class="table-wrap app-section">
+    @if (loading()) {
+      <div class="d-flex align-items-center justify-content-center gap-2 p-4 text-muted">
+        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Menyusun laporan…
+      </div>
+    } @else if (rep.rows.length === 0) {
+      <app-empty-state
+        icon="chart-column"
+        title="Tidak ada campaign pada rentang ini"
+        description="Ubah filter tanggal, atau buat campaign terlebih dahulu."
+      >
+        <a class="btn btn-primary btn-sm" routerLink="/campaigns">
+          <app-icon name="rocket" [size]="15" /> Ke halaman campaign
+        </a>
+      </app-empty-state>
+    } @else {
+      <div class="table-responsive">
+        <table class="table align-middle mb-0 report-table">
+          <thead>
+            <tr>
+              <th>Campaign</th>
+              <th>Template</th>
+              <th>Status</th>
+              <th class="text-end">Penerima</th>
+              <th class="text-end">Menunggu</th>
+              <th class="text-end">Chat dibuka</th>
+              <th class="text-end">Terkirim</th>
+              <th class="text-end">Gagal</th>
+              <th class="text-end">Dilewati</th>
+              <th class="text-end">Selesai</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of rep.rows; track r.campaignId) {
+              <tr>
+                <td>
+                  <a [routerLink]="['/campaigns', r.campaignId]" class="cell-link">{{ r.campaignName }}</a>
+                  <small class="cell-sub ui-num">{{ r.createdAt | dateTime }}</small>
+                </td>
+                <td class="small text-muted">{{ r.templateName }}</td>
+                <td><span [class]="r.status | statusClass">{{ r.status | statusLabel }}</span></td>
+                <td class="text-end ui-num">{{ r.totalRecipients }}</td>
+                <td class="text-end ui-num text-muted">{{ r.pending }}</td>
+                <td class="text-end ui-num">{{ r.chatOpened }}</td>
+                <td class="text-end ui-num cell-sent">{{ r.sentManually }}</td>
+                <td class="text-end ui-num">{{ r.failed }}</td>
+                <td class="text-end ui-num">{{ r.skipped }}</td>
+                <td class="text-end ui-num">{{ r.completionPercentage }}%</td>
+              </tr>
+            }
+          </tbody>
+          <tfoot class="table-group-divider">
+            <tr class="fw-bold">
+              <td colspan="3">Total</td>
+              <td class="text-end ui-num">{{ totals()?.totalRecipients ?? 0 }}</td>
+              <td class="text-end ui-num">{{ totals()?.pending ?? 0 }}</td>
+              <td class="text-end ui-num">{{ totals()?.chatOpened ?? 0 }}</td>
+              <td class="text-end ui-num">{{ totals()?.sentManually ?? 0 }}</td>
+              <td class="text-end ui-num">{{ totals()?.failed ?? 0 }}</td>
+              <td class="text-end ui-num">{{ totals()?.skipped ?? 0 }}</td>
+              <td class="text-end ui-num">{{ totals()?.completionPercentage ?? 0 }}%</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    }
+  </div>
+
+  @if (chart(); as cfg) {
+    <section class="app-card app-section">
+      <div class="app-card__head">
+        <div>
+          <h2><app-icon name="chart-column" [size]="16" /> Perbandingan campaign</h2>
+          <small>Berdasarkan status terakhir yang dicatat admin.</small>
+        </div>
+      </div>
+      <div class="app-card__body">
+        <app-chart [chartConfig]="cfg" />
+      </div>
+    </section>
+  }
+}
+
+<section class="app-card app-section">
+  <div class="app-card__head">
+    <div>
+      <h2><app-icon name="scroll-text" [size]="16" /> Audit Log Sistem</h2>
+      <small>Login, perubahan data, dan penghapusan tercatat di sini.</small>
+    </div>
+    <button class="btn btn-sm btn-outline-secondary no-print" type="button" (click)="loadLogs(1)" [disabled]="logsLoading()">
+      <app-icon name="refresh" [size]="15" /> Perbarui
+    </button>
+  </div>
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Waktu</th>
+          <th>Pengguna</th>
+          <th>Aksi</th>
+          <th>Objek</th>
+          <th>Detail</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (l of logs(); track l.id) {
+          <tr>
+            <td class="small text-nowrap ui-num">{{ l.createdAt | dateTime }}</td>
+            <td class="small">{{ l.user }}</td>
+            <td><span class="status-pill status-pill--muted">{{ l.action | statusLabel }}</span></td>
+            <td class="small">{{ entityLabel(l) }}</td>
+            <td class="small text-muted">{{ summaryLabel(l) }}</td>
+          </tr>
+        }
+        @if (logs().length === 0) {
+          <tr>
+            <td colspan="5">
+              <div class="d-flex align-items-center justify-content-center gap-2 py-4 text-muted small">
+                @if (logsLoading()) {
+                  <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Memuat…
+                } @else {
+                  <app-icon name="inbox" [size]="16" /> Belum ada entri audit.
+                }
+              </div>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <div class="px-3 pb-3 no-print">
+    <app-pagination
+      [page]="logPage()"
+      [total]="logTotal()"
+      [pageSize]="logPageSize"
+      (pageChange)="loadLogs($event)"
+    />
+  </div>
+</section>

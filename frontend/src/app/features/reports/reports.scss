@@ -1,0 +1,39 @@
+:host {
+  display: block;
+}
+
+.report-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 14px;
+  font-size: 0.86rem;
+
+  strong {
+    font-weight: 620;
+    color: var(--ui-text);
+  }
+}
+
+tfoot td {
+  background: var(--ui-surface-2);
+  font-size: 0.85rem;
+  color: var(--ui-text);
+  border-top: 1px solid var(--ui-border-strong);
+}
+
+/* Kolom "Terkirim" ditebalkan karena jadi angka utama laporan */
+.cell-sent {
+  font-weight: 640;
+  color: var(--ui-success-text);
+}
+
+.report-table th,
+.report-table td {
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host {
+    scroll-behavior: auto;
+  }
+}

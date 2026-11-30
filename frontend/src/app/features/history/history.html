@@ -1,0 +1,144 @@
+<app-page-header
+  title="Riwayat Aktivitas"
+  icon="history"
+  subtitle="Jejak setiap perubahan status penerima: siapa, kapan, dan pesan apa yang saat itu ditampilkan."
+>
+  <a class="btn btn-outline-secondary btn-sm" routerLink="/reports">
+    <app-icon name="chart-column" [size]="15" /> Laporan campaign
+  </a>
+  <button class="btn btn-sm btn-primary" type="button" (click)="load(1)" [disabled]="loading()">
+    <app-icon name="refresh" [size]="15" /> Muat ulang
+  </button>
+</app-page-header>
+
+@if (error(); as message) {
+  <div class="alert alert-danger">
+    <app-icon name="circle-alert" [size]="16" />
+    <span>{{ message }}</span>
+  </div>
+}
+
+<div class="filter-bar">
+  <div class="filter-bar__field filter-bar__field--wide">
+    <label for="h-q">Cari nama / nomor</label>
+    <div class="ui-search">
+      <app-icon name="search" [size]="15" />
+      <input id="h-q" class="form-control form-control-sm" type="search" [value]="search()" (input)="setFilter('search', $event)" />
+    </div>
+  </div>
+  <div class="filter-bar__field">
+    <label for="h-camp">Campaign</label>
+    <select id="h-camp" class="form-select form-select-sm" (change)="setFilter('campaignId', $event)">
+      <option value="">Semua campaign</option>
+      @for (c of campaigns(); track c.id) {
+        <option [value]="c.id" [selected]="campaignId() === c.id.toString()">{{ c.campaignName }}</option>
+      }
+    </select>
+  </div>
+  <div class="filter-bar__field">
+    <label for="h-status">Status</label>
+    <select id="h-status" class="form-select form-select-sm" (change)="setFilter('status', $event)">
+      <option value="">Semua</option>
+      <option value="ChatOpened">Chat dibuka</option>
+      <option value="SentManually">Terkirim (manual)</option>
+      <option value="Failed">Gagal</option>
+      <option value="Skipped">Dilewati</option>
+    </select>
+  </div>
+  <div class="filter-bar__field">
+    <label for="h-from">Dari tanggal</label>
+    <input id="h-from" class="form-control form-control-sm" type="date" [value]="from()" (change)="setFilter('from', $event)" />
+  </div>
+  <div class="filter-bar__field">
+    <label for="h-to">Sampai tanggal</label>
+    <input id="h-to" class="form-control form-control-sm" type="date" [value]="to()" (change)="setFilter('to', $event)" />
+  </div>
+  <div class="filter-bar__field filter-bar__field--action">
+    <button class="btn btn-sm btn-outline-secondary" type="button" (click)="reset()">
+      <app-icon name="reset" [size]="15" /> Reset
+    </button>
+  </div>
+</div>
+
+<div class="table-wrap">
+  @if (loading()) {
+    <div class="d-flex align-items-center justify-content-center gap-2 p-4 text-muted">
+      <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Memuat riwayat…
+    </div>
+  } @else if (items().length === 0) {
+    <app-empty-state
+      icon="history"
+      title="Belum ada aktivitas"
+      description="Aktivitas muncul setelah admin memproses penerima pada sebuah campaign."
+    >
+      <a class="btn btn-primary btn-sm" routerLink="/campaigns">
+        <app-icon name="rocket" [size]="15" /> Ke halaman campaign
+      </a>
+    </app-empty-state>
+  } @else {
+    <div class="table-responsive">
+      <table class="table align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Waktu</th>
+            <th>Campaign</th>
+            <th>Penerima</th>
+            <th>Status</th>
+            <th>Dicatat oleh</th>
+            <th>Catatan</th>
+            <th class="text-end">Pesan</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (a of items(); track a.id) {
+            <tr>
+              <td class="small text-nowrap ui-num">{{ a.createdAt | dateTime }}</td>
+              <td class="small">
+                <a [routerLink]="['/campaigns', a.campaignId]" class="cell-link">{{ a.campaignName }}</a>
+              </td>
+              <td>
+                <div class="cell-strong">{{ a.recipientName }}</div>
+                <small class="text-muted ui-num">{{ a.recipientPhone }}</small>
+              </td>
+              <td><span [class]="a.activityStatus | statusClass">{{ a.activityStatus | statusLabel }}</span></td>
+              <td class="small">{{ a.performedBy || 'Sistem' }}</td>
+              <td class="small text-muted">{{ a.notes || '-' }}</td>
+              <td class="text-end">
+                <div class="table-actions">
+                  <button
+                    class="btn btn-sm btn-icon btn-outline-secondary"
+                    type="button"
+                    (click)="toggle(a.id)"
+                    [attr.data-tip]="expanded() === a.id ? 'Sembunyikan pesan' : 'Lihat pesan'"
+                    [attr.aria-label]="expanded() === a.id ? 'Sembunyikan pesan' : 'Lihat pesan'"
+                    [attr.aria-expanded]="expanded() === a.id"
+                  >
+                    <app-icon [name]="expanded() === a.id ? 'chevron-up' : 'eye'" [size]="15" />
+                  </button>
+                </div>
+              </td>
+            </tr>
+            @if (expanded() === a.id) {
+              <tr class="history-detail__row">
+                <td colspan="7">
+                  <div class="history-detail">
+                    <p class="ui-eyebrow mb-1">Snapshot pesan saat itu</p>
+                    <div class="wa-message">{{ a.messageSnapshot }}</div>
+                    <div class="history-detail__meta">
+                      <span><app-icon name="message-circle" [size]="14" /> Chat dibuka: {{ a.openedAt | dateTime }}</span>
+                      <span><app-icon name="square-check" [size]="14" /> Dikonfirmasi: {{ a.manuallyConfirmedAt | dateTime }}</span>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="px-3 pb-3">
+      <app-pagination [page]="page()" [total]="total()" [pageSize]="pageSize" (pageChange)="load($event)" />
+    </div>
+  }
+</div>

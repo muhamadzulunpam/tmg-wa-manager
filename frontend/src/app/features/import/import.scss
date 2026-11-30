@@ -1,0 +1,71 @@
+:host {
+  display: block;
+}
+
+/* Penanda langkah pada judul seksi import */
+.step-badge {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-text);
+  font-size: 0.72rem;
+  font-weight: 650;
+  margin-right: 2px;
+}
+
+.upload-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
+  padding: 38px 20px;
+  border: 1px dashed var(--ui-border-strong);
+  border-radius: var(--ui-r-lg);
+  background: var(--ui-surface-2);
+  cursor: pointer;
+  transition: border-color var(--ui-t), background var(--ui-t), box-shadow var(--ui-t);
+
+  input {
+    display: none;
+  }
+
+  strong {
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+
+  small {
+    font-size: 0.78rem;
+  }
+
+  &:hover,
+  &:focus-within {
+    border-color: var(--ui-accent);
+    background: var(--ui-accent-soft);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-accent) 12%, transparent);
+  }
+}
+
+.upload-box__icon {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--ui-r);
+  display: grid;
+  place-items: center;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-border);
+  color: var(--ui-accent);
+  margin-bottom: 2px;
+}
+
+.import-preview {
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-r-lg);
+  max-height: 420px;
+  overflow: auto;
+}

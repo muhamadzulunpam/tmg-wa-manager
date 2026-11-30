@@ -1,0 +1,280 @@
+<app-page-header
+  title="Campaign"
+  icon="campaigns"
+  subtitle="Campaign adalah batch pesan. Setiap penerima mendapat snapshot pesan sendiri dan status dicatat manual."
+>
+  <a class="btn btn-outline-secondary btn-sm" routerLink="/templates">
+    <app-icon name="templates" [size]="15" /> Kelola template
+  </a>
+  <button class="btn btn-primary btn-sm" type="button" (click)="openNew()">
+    <app-icon name="plus" [size]="15" /> Buat Campaign
+  </button>
+</app-page-header>
+
+@if (error(); as message) {
+  <div class="alert alert-danger">
+    <app-icon name="circle-alert" [size]="16" />
+    <span>{{ message }}</span>
+  </div>
+}
+
+<div class="filter-bar">
+  <div class="filter-bar__field filter-bar__field--wide">
+    <label for="cs">Cari nama campaign</label>
+    <div class="ui-search">
+      <app-icon name="search" [size]="15" />
+      <input id="cs" class="form-control form-control-sm" type="search" (input)="setFilter('search', $event)" [value]="search()" />
+    </div>
+  </div>
+  <div class="filter-bar__field">
+    <label for="cst">Status</label>
+    <select id="cst" class="form-select form-select-sm" (change)="setFilter('status', $event)">
+      @for (opt of statusOptions; track opt.value) {
+        <option [value]="opt.value" [selected]="statusFilter() === opt.value">{{ opt.label }}</option>
+      }
+    </select>
+  </div>
+  <div class="filter-bar__field">
+    <label for="csm">Bulan</label>
+    <select id="csm" class="form-select form-select-sm" (change)="setFilter('month', $event)">
+      @for (opt of monthOptions; track opt.value) {
+        <option [value]="opt.value" [selected]="monthFilter() === opt.value">{{ opt.label }}</option>
+      }
+    </select>
+  </div>
+  <div class="filter-bar__field">
+    <label for="csr">Tahun</label>
+    <select id="csr" class="form-select form-select-sm" (change)="setFilter('year', $event)">
+      @for (opt of yearOptions(); track opt.value) {
+        <option [value]="opt.value" [selected]="yearFilter() === opt.value">{{ opt.label }}</option>
+      }
+    </select>
+  </div>
+  <div class="filter-bar__field filter-bar__field--wide">
+    <label for="cc">Campaign</label>
+    <select id="cc" class="form-select form-select-sm" (change)="setFilter('campaign', $event)">
+      <option value="">Semua campaign</option>
+      @for (c of campaignOptions(); track c.id) {
+        <option [value]="c.id" [selected]="campaignFilter() === c.id.toString()">{{ c.name }}</option>
+      }
+    </select>
+  </div>
+  <div class="filter-bar__field filter-bar__field--action">
+    <button class="btn btn-sm btn-outline-secondary" type="button" (click)="resetFilters()">
+      <app-icon name="reset" [size]="15" /> Reset filter
+    </button>
+    <button class="btn btn-sm btn-outline-secondary" type="button" (click)="load()" [disabled]="loading()">
+      <app-icon name="refresh" [size]="15" /> Muat ulang
+    </button>
+  </div>
+</div>
+
+@if (!loading() && hasActiveFilter()) {
+  <p class="small text-muted mb-3">
+    {{ items().length }} campaign cocok dengan filter aktif (bulan, tahun, status, atau nama).
+  </p>
+}
+
+@if (loading()) {
+  <app-empty-state [loading]="true" title="Memuat campaign" description="" />
+} @else if (items().length === 0) {
+  <div class="app-card">
+    @if (hasActiveFilter()) {
+      <app-empty-state
+        icon="filter"
+        title="Tidak ada campaign yang cocok"
+        description="Longgarkan filter bulan, tahun, status, atau nama campaign untuk melihat hasil lainnya."
+      >
+        <button class="btn btn-outline-secondary btn-sm" type="button" (click)="resetFilters()">
+          <app-icon name="reset" [size]="15" /> Reset filter
+        </button>
+      </app-empty-state>
+    } @else {
+      <app-empty-state
+        icon="rocket"
+        title="Belum ada campaign"
+        description="Buat campaign, pilih template, tambahkan penerima dari kontak atau grup, lalu proses pengiriman satu per satu."
+      >
+        <button class="btn btn-primary btn-sm" type="button" (click)="openNew()">
+          <app-icon name="plus" [size]="15" /> Buat campaign pertama
+        </button>
+      </app-empty-state>
+    }
+  </div>
+} @else {
+  <div class="table-wrap">
+    <div class="table-responsive">
+      <table class="table align-middle">
+        <thead>
+          <tr>
+            <th>Campaign</th>
+            <th>Template</th>
+            <th>Status</th>
+            <th class="col-progress">Progres</th>
+            <th>Dibuat</th>
+            <th class="text-end">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (c of items(); track c.id) {
+            <tr>
+              <td>
+                <a [routerLink]="['/campaigns', c.id]" class="cell-link">{{ c.campaignName }}</a>
+                @if (c.description) {
+                  <small class="cell-sub text-truncate d-block">{{ c.description }}</small>
+                }
+              </td>
+              <td class="small text-muted">{{ c.templateName }}</td>
+              <td><span [class]="c.status | statusClass">{{ c.status | statusLabel }}</span></td>
+              <td>
+                <div class="progress" role="progressbar" [attr.aria-valuenow]="c.progress.completionPercentage" aria-valuemin="0" aria-valuemax="100" aria-label="Progres campaign">
+                  <div
+                    class="progress-bar"
+                    [style.width.%]="c.progress.completionPercentage"
+                    [style.background]="progressColor(c.status)"
+                  ></div>
+                </div>
+                <small class="cell-sub ui-num">
+                  {{ c.progress.processed }}/{{ c.progress.totalRecipients }} diproses •
+                  {{ c.progress.sentManually }} terkirim
+                </small>
+              </td>
+              <td class="small text-nowrap ui-num">{{ c.createdAt | dateTime }}</td>
+              <td class="text-end">
+                <div class="table-actions justify-content-end">
+                  @if (canStart(c) && c.progress.totalRecipients > 0) {
+                    <button class="btn btn-sm btn-primary" type="button" (click)="start(c)">
+                      <app-icon name="play" [size]="15" /> Mulai
+                    </button>
+                  } @else if (c.status === 'InProgress') {
+                    <a class="btn btn-sm btn-wa" [routerLink]="['/campaigns', c.id, 'process']">
+                      <app-icon name="send" [size]="15" /> Lanjut
+                    </a>
+                  }
+                  @if (c.status === 'InProgress') {
+                    <button
+                      class="btn btn-sm btn-icon btn-ghost"
+                      type="button"
+                      (click)="complete(c)"
+                      data-tip="Selesaikan campaign"
+                      aria-label="Selesaikan {{ c.campaignName }}"
+                    >
+                      <app-icon name="circle-check" [size]="15" />
+                    </button>
+                    <button
+                      class="btn btn-sm btn-icon btn-ghost btn-ghost--danger"
+                      type="button"
+                      (click)="cancel(c)"
+                      data-tip="Batalkan campaign"
+                      aria-label="Batalkan {{ c.campaignName }}"
+                    >
+                      <app-icon name="ban" [size]="15" />
+                    </button>
+                  }
+                  <a
+                    class="btn btn-sm btn-icon btn-ghost"
+                    [routerLink]="['/campaigns', c.id]"
+                    data-tip="Lihat detail"
+                    aria-label="Lihat detail {{ c.campaignName }}"
+                  >
+                    <app-icon name="eye" [size]="15" />
+                  </a>
+                  @if (c.status !== 'InProgress') {
+                    <button
+                      class="btn btn-sm btn-icon btn-ghost"
+                      type="button"
+                      (click)="openEdit(c)"
+                      data-tip="Edit campaign"
+                      aria-label="Edit {{ c.campaignName }}"
+                    >
+                      <app-icon name="edit" [size]="15" />
+                    </button>
+                  }
+                  @if (c.status !== 'InProgress') {
+                    <button
+                      class="btn btn-sm btn-icon btn-ghost btn-ghost--danger"
+                      type="button"
+                      (click)="remove(c)"
+                      data-tip="Hapus campaign"
+                      aria-label="Hapus {{ c.campaignName }}"
+                    >
+                      <app-icon name="delete" [size]="15" />
+                    </button>
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}
+
+@if (editor()) {
+  <div class="app-modal-backdrop" (click)="closeEditor()">
+    <div class="app-modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <div class="app-modal__head">
+        <div>
+          <h5 class="mb-1">{{ editorIsNew() ? 'Campaign baru' : 'Edit campaign' }}</h5>
+          <small class="text-muted">
+            Pesan tiap penerima dirender dari template saat ditambahkan, lalu menjadi snapshot.
+          </small>
+        </div>
+        <button class="btn btn-sm btn-icon btn-ghost" type="button" (click)="closeEditor()" aria-label="Tutup">
+          <app-icon name="close" [size]="16" />
+        </button>
+      </div>
+
+      @if (templates().length === 0) {
+        <div class="notice notice--info">
+          <app-icon name="info" [size]="16" />
+          <span>
+            Belum ada template. <a routerLink="/templates">Buat template</a> terlebih dahulu, lalu kembali ke halaman
+            ini.
+          </span>
+        </div>
+      }
+
+      <form [formGroup]="form" (ngSubmit)="save()">
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="form-label" for="cp-name">Nama campaign *</label>
+            <input id="cp-name" class="form-control" formControlName="campaignName" placeholder="mis. Info Webinar November" />
+            @if (form.controls.campaignName.invalid && form.controls.campaignName.touched) {
+              <div class="text-danger small mt-1">Nama campaign wajib diisi dan harus unik.</div>
+            }
+          </div>
+          <div class="col-12">
+            <label class="form-label" for="cp-template">Template pesan *</label>
+            <select id="cp-template" class="form-select" formControlName="messageTemplateId">
+              @for (t of templates(); track t.id) {
+                <option [ngValue]="t.id">{{ t.templateName }}</option>
+              }
+            </select>
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="form-label" for="cp-schedule">Rencana tanggal kirim</label>
+            <input id="cp-schedule" type="datetime-local" class="form-control" formControlName="scheduledAt" />
+            <small class="form-text">Hanya catatan internal — sistem tidak mengirim otomatis.</small>
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="form-label" for="cp-desc">Deskripsi</label>
+            <input id="cp-desc" class="form-control" formControlName="description" placeholder="Opsional" />
+          </div>
+        </div>
+
+        <div class="app-modal__foot">
+          <button class="btn btn-outline-secondary" type="button" (click)="closeEditor()">Batal</button>
+          <button class="btn btn-primary" type="submit" [disabled]="saving() || templates().length === 0">
+            @if (saving()) {
+              <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Menyimpan…
+            } @else {
+              <app-icon name="save" [size]="16" /> Simpan
+            }
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

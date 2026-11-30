@@ -1,0 +1,69 @@
+:host {
+  display: block;
+}
+
+.app-card__body {
+  min-height: 120px;
+}
+
+/* Delapan kartu statistik menumpuk di batas bawah hero emerald */
+.stat-grid {
+  position: relative;
+  z-index: 2;
+  margin-top: -58px;
+}
+
+@media (max-width: 991.98px) {
+  .stat-grid {
+    margin-top: -52px;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .stat-grid {
+    margin-top: -44px;
+  }
+}
+
+@media print {
+  .stat-grid {
+    margin-top: 12px;
+  }
+}
+
+/* Penanda aktivitas terbaru: warna mengikuti jenis kejadian, bukan emoji */
+.activity-list {
+  li {
+    padding: 11px 0;
+  }
+
+  p {
+    font-size: 0.845rem;
+  }
+
+  &__icon {
+    width: 28px;
+    height: 28px;
+    flex: 0 0 28px;
+    border-radius: 8px;
+    display: grid;
+    place-items: center;
+    background: var(--ui-surface-3);
+    color: var(--ui-text-2);
+
+    &[data-type='Campaign'] {
+      background: var(--ui-accent-soft);
+      color: var(--ui-accent-text);
+    }
+
+    &[data-type='Import'] {
+      background: var(--ui-success-soft);
+      color: var(--ui-success-text);
+    }
+
+    &[data-type='Sending'] {
+      background: var(--ui-wa-soft);
+      color: #0b5f54;
+    }
+  }
+}

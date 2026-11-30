@@ -1,0 +1,220 @@
+<app-page-header
+  title="Import Kontak dari Excel"
+  icon="import"
+  subtitle="File dibaca di browser memakai SheetJS, lalu barisnya dikirim ke API untuk divalidasi. Tidak ada file yang disimpan di server."
+>
+  <button class="btn btn-outline-secondary btn-sm" type="button" (click)="downloadTemplate()">
+    <app-icon name="download" [size]="15" /> Unduh template
+  </button>
+  <a class="btn btn-outline-secondary btn-sm" routerLink="/groups">
+    <app-icon name="groups" [size]="15" /> Kelola grup
+  </a>
+</app-page-header>
+
+@if (error(); as message) {
+  <div class="alert alert-danger">
+    <app-icon name="circle-alert" [size]="16" />
+    <span>{{ message }}</span>
+  </div>
+}
+
+<section class="app-card app-section">
+  <div class="app-card__head">
+    <div>
+      <h2><span class="step-badge">1</span> Pilih file</h2>
+      <small>Format didukung: .xlsx, .xls, .csv. Kolom wajib: nama dan nomor HP.</small>
+    </div>
+    @if (fileName()) {
+      <button class="btn btn-sm btn-outline-secondary" type="button" (click)="reset()">
+        <app-icon name="undo" [size]="15" /> Ganti file
+      </button>
+    }
+  </div>
+
+  <div class="app-card__body">
+    @if (!fileName()) {
+      <label class="upload-box">
+        <input type="file" accept=".xlsx,.xls,.csv" (change)="onFilePicked($event)" />
+        <span class="upload-box__icon"><app-icon name="file-spreadsheet" [size]="22" /></span>
+        <strong>Klik untuk memilih file Excel / CSV</strong>
+        <small class="text-muted">File diproses lokal di browser Anda.</small>
+      </label>
+    } @else {
+      <p class="mb-3">
+        <span class="code-chip"><app-icon name="spreadsheet" [size]="14" /> {{ fileName() }}</span>
+        <span class="text-muted small"> — {{ rows().length }} baris data terbaca.</span>
+      </p>
+
+      <div class="row g-3">
+        @for (key of fieldKeys; track key) {
+          <div class="col-12 col-md-6 col-xl-3">
+            <label class="form-label" [for]="'map-' + key">Petakan kolom: {{ detectedLabels()[key] }}</label>
+            <select
+              [id]="'map-' + key"
+              class="form-select form-select-sm"
+              (change)="changeMapping(key, $event)"
+            >
+              <option [value]="-1" [selected]="mapping()[key] === -1">— tidak dipakai —</option>
+              @for (opt of columnOptions(); track opt.index) {
+                <option [value]="opt.index" [selected]="mapping()[key] === opt.index">{{ opt.label }}</option>
+              }
+            </select>
+          </div>
+        }
+
+        <div class="col-12 col-md-6 col-xl-4">
+          <label class="form-label" for="imp-consent">Status consent untuk baris baru</label>
+          <select id="imp-consent" class="form-select form-select-sm" (change)="consentStatus.set($any($event.target).value)">
+            @for (opt of consentOptions; track opt) {
+              <option [value]="opt" [selected]="consentStatus() === opt">{{ opt | statusLabel }}</option>
+            }
+          </select>
+          <small class="form-text">
+            <app-icon name="shield-check" [size]="13" /> Pilih "Sudah izin" hanya bila pemilik nomor memang meminta bergabung.
+          </small>
+        </div>
+
+        <div class="col-12 col-md-6 col-xl-4">
+          <label class="form-label" for="imp-group">Grup default</label>
+          <select id="imp-group" class="form-select form-select-sm" (change)="onDefaultGroupChange($event)">
+            <option value="">Tanpa grup default</option>
+            @for (g of groups(); track g.id) {
+              <option [value]="g.id">{{ g.name }}</option>
+            }
+          </select>
+          <small class="form-text">Grup pada kolom file tetap dibuat bila belum ada.</small>
+        </div>
+      </div>
+
+      @if (rows().length) {
+        <div class="table-responsive mt-4 import-preview">
+          <table class="table table-sm">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Nama</th>
+                <th>Nomor</th>
+                <th>Email</th>
+                <th>Grup</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of previewTableRows(); track row.rowNumber) {
+                <tr>
+                  <td class="ui-num text-muted">{{ row.rowNumber }}</td>
+                  <td>{{ row.name || '-' }}</td>
+                  <td><span class="code-chip">{{ row.phoneNumber || '-' }}</span></td>
+                  <td>{{ row.email || '-' }}</td>
+                  <td>{{ row.group || '-' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          @if (rows().length > 15) {
+            <p class="small text-muted mb-0 mt-2">Menampilkan 15 dari {{ rows().length }} baris. Validasi tetap dilakukan untuk seluruh baris.</p>
+          }
+        </div>
+      }
+
+      <div class="d-flex flex-wrap gap-2 mt-3">
+        <button class="btn btn-outline-secondary" type="button" (click)="runPreview()" [disabled]="previewing()">
+          @if (previewing()) {
+            <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Memeriksa…
+          } @else {
+            <app-icon name="eye" [size]="16" /> Pratinjau validasi
+          }
+        </button>
+        <button class="btn btn-primary" type="button" (click)="commit()" [disabled]="committing() || previewing()">
+          @if (committing()) {
+            <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Mengimpor…
+          } @else {
+            <app-icon name="upload" [size]="16" /> Import sekarang
+          }
+        </button>
+      </div>
+
+      <div class="notice mt-3">
+        <app-icon name="info" [size]="16" />
+        <span>
+          Gunakan <strong>Pratinjau validasi</strong> dulu: langkah ini tidak menulis apa pun ke database, hanya
+          memberi tahu baris mana yang valid, duplikat, atau ditolak.
+        </span>
+      </div>
+    }
+  </div>
+</section>
+
+@if (summary(); as s) {
+  <section class="app-card app-section">
+    <div class="app-card__head">
+      <div>
+        <h2><span class="step-badge">2</span> {{ s.importedRows > 0 ? 'Hasil import' : 'Hasil pratinjau' }}</h2>
+        <small>Nomor dibandingkan dengan data yang sudah ada; baris duplikat tidak menimpa data lama.</small>
+      </div>
+    </div>
+
+    <div class="app-card__body">
+      <div class="row g-3">
+        <div class="col-6 col-lg-2">
+          <div class="mini-stat"><app-icon name="list" [size]="14" /><b class="ui-num">{{ s.totalRows }}</b><span>Total baris</span></div>
+        </div>
+        <div class="col-6 col-lg-2">
+          <div class="mini-stat mini-stat--ok"><app-icon name="circle-check" [size]="14" /><b class="ui-num">{{ s.validRows }}</b><span>Valid</span></div>
+        </div>
+        <div class="col-6 col-lg-2">
+          <div class="mini-stat mini-stat--warn"><app-icon name="copy" [size]="14" /><b class="ui-num">{{ s.duplicateRows }}</b><span>Duplikat</span></div>
+        </div>
+        <div class="col-6 col-lg-2">
+          <div class="mini-stat mini-stat--danger"><app-icon name="triangle-alert" [size]="14" /><b class="ui-num">{{ s.invalidRows }}</b><span>Tidak valid</span></div>
+        </div>
+        <div class="col-6 col-lg-2">
+          <div class="mini-stat mini-stat--primary"><app-icon name="save" [size]="14" /><b class="ui-num">{{ s.importedRows }}</b><span>Disimpan</span></div>
+        </div>
+        <div class="col-6 col-lg-2">
+          <div class="mini-stat"><app-icon name="folder" [size]="14" /><b class="ui-num">{{ s.createdGroups }}</b><span>Grup dibuat</span></div>
+        </div>
+      </div>
+
+      <div class="table-responsive mt-4 import-preview">
+        <table class="table table-sm">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Keputusan</th>
+              <th>Nama</th>
+              <th>Nomor ternormalisasi</th>
+              <th>Grup</th>
+              <th>Catatan</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of s.rows.slice(0, 60); track r.rowNumber) {
+              <tr>
+                <td class="ui-num text-muted">{{ r.rowNumber }}</td>
+                <td><span [class]="r.decision | statusClass">{{ r.decision | statusLabel }}</span></td>
+                <td class="cell-strong">{{ r.fullName || '-' }}</td>
+                <td><span class="code-chip">{{ r.normalizedPhone || '-' }}</span></td>
+                <td>{{ r.groupName || '-' }}</td>
+                <td class="small text-muted">{{ r.message || '-' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        @if (s.rows.length > 60) {
+          <p class="small text-muted mb-0">Menampilkan 60 dari {{ s.rows.length }} baris hasil pemeriksaan.</p>
+        }
+      </div>
+
+      @if (s.importedRows > 0) {
+        <div class="notice notice--info mt-3">
+          <app-icon name="circle-check" [size]="16" />
+          <span>
+            {{ s.importedRows }} kontak tersimpan. Cek status consent-nya sebelum dipakai di campaign — hanya kontak
+            ber-consent <em>Granted</em> dan tidak opt-out yang bisa menjadi penerima.
+            <a routerLink="/contacts">Buka halaman Kontak</a>
+          </span>
+        </div>
+      }
+    </div>
+  </section>
+}

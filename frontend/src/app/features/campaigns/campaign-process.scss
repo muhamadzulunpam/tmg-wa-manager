@@ -1,0 +1,87 @@
+:host {
+  display: block;
+}
+
+.progress {
+  height: 9px;
+  border-radius: 999px;
+  background: var(--ui-surface-3);
+}
+
+.progress-bar {
+  background: var(--ui-wa);
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+
+.wa-message {
+  max-height: 340px;
+}
+
+/* Aksi utama pencatatan: tombol WhatsApp paling menonjol */
+.process-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-s-2);
+  margin-top: var(--ui-s-4);
+  padding-top: var(--ui-s-4);
+  border-top: 1px solid var(--ui-border);
+}
+
+.process-feedback {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ui-success-text);
+  animation: process-pop 180ms ease-out;
+}
+
+.tally-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 0.83rem;
+
+  li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ui-s-2);
+    padding: 8px 0;
+    border-bottom: 1px solid var(--ui-border);
+    color: var(--ui-text-2);
+
+    &:last-child {
+      border-bottom: 0;
+    }
+  }
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .app-icon {
+    color: var(--ui-muted);
+  }
+
+  b {
+    font-weight: 640;
+    color: var(--ui-text);
+  }
+}
+
+@keyframes process-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-2px);
+  }
+}
+
+@media (max-width: 575.98px) {
+  .process-actions .btn {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+}

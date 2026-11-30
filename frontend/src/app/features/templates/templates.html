@@ -1,0 +1,226 @@
+<app-page-header
+  title="Template Pesan"
+  icon="templates"
+  subtitle="Isi pesan memakai variabel name, phone, dan company. Snapshot tersimpan per campaign dan per penerima."
+>
+  <button class="btn btn-primary btn-sm" type="button" (click)="openNew()">
+    <app-icon name="plus" [size]="15" /> Template Baru
+  </button>
+</app-page-header>
+
+@if (error(); as message) {
+  <div class="alert alert-danger">
+    <app-icon name="circle-alert" [size]="16" />
+    <span>{{ message }}</span>
+  </div>
+}
+
+@if (loading()) {
+  <app-empty-state [loading]="true" title="Memuat template" description="" />
+} @else if (templates().length === 0) {
+  <div class="app-card">
+    <app-empty-state
+      icon="templates"
+      title="Belum ada template"
+      description="Buat template pertama agar campaign bisa memiliki isi pesan."
+    >
+      <button class="btn btn-primary btn-sm" type="button" (click)="openNew()">
+        <app-icon name="plus" [size]="15" /> Buat template
+      </button>
+    </app-empty-state>
+  </div>
+} @else {
+  <div class="row g-3">
+    @for (t of templates(); track t.id) {
+      <div class="col-12 col-lg-6">
+        <article class="app-card h-100 tpl-card">
+          <div class="app-card__head">
+            <div class="min-w-0">
+              <h2 class="text-truncate"><app-icon name="message-square-text" [size]="16" /> {{ t.templateName }}</h2>
+              <small>{{ t.usageCount }} campaign memakai • dibuat {{ t.createdAt | dateTime }}</small>
+            </div>
+            <div class="d-flex gap-1 flex-wrap justify-content-end">
+              @for (v of t.variables; track v) {
+                <span class="code-chip">{{ '{{' + v + '}}' }}</span>
+              }
+            </div>
+          </div>
+          <div class="app-card__body d-flex flex-column h-100">
+            @if (t.description) {
+              <p class="small text-muted">{{ t.description }}</p>
+            }
+            <div class="wa-message flex-grow-1">{{ t.messageContent }}</div>
+            <div class="tpl-card__actions">
+              <button class="btn btn-sm btn-outline-secondary" type="button" (click)="openPreview(t)">
+                <app-icon name="eye" [size]="15" /> Pratinjau data nyata
+              </button>
+              <button class="btn btn-sm btn-icon btn-ghost" type="button" (click)="openEdit(t)" data-tip="Edit template" [attr.aria-label]="'Edit template ' + t.templateName">
+                <app-icon name="edit" [size]="15" />
+              </button>
+              <button class="btn btn-sm btn-icon btn-ghost btn-ghost--danger" type="button" (click)="remove(t)" data-tip="Hapus template" [attr.aria-label]="'Hapus template ' + t.templateName">
+                <app-icon name="delete" [size]="15" />
+              </button>
+            </div>
+          </div>
+        </article>
+      </div>
+    }
+  </div>
+}
+
+@if (editor(); as ed) {
+  <div class="app-modal-backdrop" (click)="closeEditor()">
+    <div class="app-modal app-modal--wide" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <div class="app-modal__head">
+        <div>
+          <h5 class="mb-1">{{ ed.mode === 'new' ? 'Template baru' : 'Edit template' }}</h5>
+          <small>Variabel akan diganti dengan data kontak saat campaign dijalankan.</small>
+        </div>
+        <button class="btn btn-sm btn-icon btn-ghost" type="button" (click)="closeEditor()" aria-label="Tutup">
+          <app-icon name="close" [size]="16" />
+        </button>
+      </div>
+
+      <form [formGroup]="form" (ngSubmit)="save()">
+        <div class="row g-3">
+          <div class="col-12 col-md-6">
+            <label class="form-label" for="t-name">Nama template *</label>
+            <input id="t-name" class="form-control" formControlName="templateName" placeholder="mis. Sapaan awal" />
+            @if (form.controls.templateName.invalid && form.controls.templateName.touched) {
+              <div class="text-danger small mt-1">Nama wajib diisi (maks. 150 karakter).</div>
+            }
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="form-label" for="t-desc">Deskripsi</label>
+            <input id="t-desc" class="form-control" formControlName="description" placeholder="Opsional" />
+          </div>
+          <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+              <label class="form-label mb-0" for="t-content">Isi pesan *</label>
+              <div class="d-flex gap-1 align-items-center flex-wrap">
+                <small class="text-muted me-1"><app-icon name="braces" [size]="14" /> Sisipkan:</small>
+                @for (v of knownVariables; track v) {
+                  <button class="btn btn-sm btn-ghost var-chip" type="button" (click)="insertVariable(v)">
+                    {{ '{{' + v + '}}' }}
+                  </button>
+                }
+              </div>
+            </div>
+            <textarea id="t-content" class="form-control tpl-editor mt-2" rows="9" formControlName="messageContent"></textarea>
+            <div class="d-flex justify-content-between align-items-center mt-1">
+              <small class="text-muted ui-num">{{ form.controls.messageContent.value.length }} / 4000 karakter</small>
+              @if (draftVariables().length) {
+                <span>
+                  @for (v of draftVariables(); track v) {
+                    <span class="code-chip me-1" [class.code-chip--bad]="!isKnown(v)">{{ v }}</span>
+                  }
+                </span>
+              }
+            </div>
+            @if (unknownVariables().length) {
+              <div class="notice notice--danger mt-2">
+                <app-icon name="triangle-alert" [size]="16" />
+                <span>
+                  Variabel <strong>{{ unknownVariableLabel() }}</strong> tidak dikenal. Hanya
+                  <span class="code-chip">name</span>, <span class="code-chip">phone</span>,
+                  <span class="code-chip">company</span> yang diganti; API akan menolak template dengan variabel lain.
+                </span>
+              </div>
+            }
+            @if (form.controls.messageContent.invalid && form.controls.messageContent.touched) {
+              <div class="text-danger small mt-1">Isi pesan wajib diisi (maks. 4000 karakter).</div>
+            }
+          </div>
+        </div>
+
+        <div class="app-modal__foot">
+          <button class="btn btn-outline-secondary" type="button" (click)="closeEditor()">Batal</button>
+          <button class="btn btn-primary" type="submit" [disabled]="saving()">
+            @if (saving()) {
+              <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Menyimpan…
+            } @else {
+              <app-icon name="save" [size]="16" /> Simpan template
+            }
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+@if (previewFor(); as t) {
+  <div class="app-modal-backdrop" (click)="closePreview()">
+    <div class="app-modal app-modal--wide" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <div class="app-modal__head">
+        <div>
+          <h5 class="mb-1">Pratinjau: {{ t.templateName }}</h5>
+          <small>Pilih kontak untuk melihat pesan yang benar-benar akan disalin ke WhatsApp.</small>
+        </div>
+        <button class="btn btn-sm btn-icon btn-ghost" type="button" (click)="closePreview()" aria-label="Tutup">
+          <app-icon name="close" [size]="16" />
+        </button>
+      </div>
+
+      <div class="row g-3">
+        <div class="col-12 col-lg-5">
+          <p class="form-label mb-2">Kontak layak kirim ({{ candidates().length }})</p>
+          <div class="member-list">
+            @if (candidates().length === 0) {
+              <p class="small text-muted mb-0">Belum ada kontak dengan consent Granted dan nomor valid.</p>
+            } @else {
+              @for (c of candidates(); track c.id) {
+                <label class="member-row member-row--pick">
+                  <span class="d-flex align-items-center gap-2">
+                    <input
+                      class="form-check-input"
+                      type="checkbox"
+                      [checked]="pickedContacts().includes(c.id)"
+                      (change)="toggleContact(c.id)"
+                    />
+                    <span class="ui-avatar">{{ c.fullName | initials }}</span>
+                    <span class="min-w-0">
+                      <strong>{{ c.fullName }}</strong>
+                      <small class="cell-sub ui-num">{{ c.phoneNumber }}</small>
+                    </span>
+                  </span>
+                </label>
+              }
+            }
+          </div>
+          <div class="d-flex justify-content-between align-items-center mt-2">
+            <small class="text-muted ui-num">{{ pickedContacts().length }}/20 dipilih</small>
+            <button class="btn btn-sm btn-primary" type="button" (click)="runPreview()" [disabled]="previewBusy()">
+              @if (previewBusy()) {
+                <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Merender…
+              } @else {
+                <app-icon name="play" [size]="15" /> Render pesan
+              }
+            </button>
+          </div>
+        </div>
+
+        <div class="col-12 col-lg-7">
+          @if (previewRows().length === 0) {
+            <div class="preview-empty">
+              <app-icon name="notebook-pen" [size]="20" />
+              <p class="small text-muted mb-0">Hasil render akan tampil di sini.</p>
+            </div>
+          } @else {
+            @for (row of previewRows(); track row.contactId) {
+              <div class="mb-3">
+                <p class="mb-1 small">
+                  <strong>{{ row.fullName }}</strong>
+                  <span class="text-muted ui-num">({{ row.phoneNumber }})</span>
+                  @if (row.missingVariables.length) {
+                    <span class="status-pill status-pill--warn ms-2">Variabel kosong: {{ row.missingVariables.join(', ') }}</span>
+                  }
+                </p>
+                <div class="wa-message">{{ row.renderedMessage }}</div>
+              </div>
+            }
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+}

@@ -1,0 +1,49 @@
+:host {
+  display: block;
+}
+
+/* Baris keterangan berikon di bawah nomor kontak */
+.cell-ok {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 3px;
+  font-size: 0.75rem;
+  color: var(--ui-success-text);
+}
+
+/* Pilihan grup sebagai chip: lebih padat daripada daftar checkbox bertumpuk */
+.chip-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-s-2);
+}
+
+.chip-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px 5px 7px;
+  border: 1px solid var(--ui-border);
+  border-radius: 999px;
+  background: var(--ui-surface);
+  font-size: 0.8rem;
+  color: var(--ui-text-2);
+  cursor: pointer;
+  transition: border-color var(--ui-t), background var(--ui-t), color var(--ui-t);
+
+  .form-check-input {
+    margin: 0;
+    flex: 0 0 auto;
+  }
+
+  &:hover {
+    border-color: var(--ui-border-strong);
+  }
+
+  &--on {
+    border-color: color-mix(in srgb, var(--ui-accent) 45%, transparent);
+    background: var(--ui-accent-soft);
+    color: var(--ui-accent-text);
+  }
+}

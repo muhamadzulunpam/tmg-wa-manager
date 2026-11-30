@@ -1,0 +1,170 @@
+<app-page-header
+  title="Pengaturan & Status Sistem"
+  icon="settings"
+  subtitle="Informasi kanal pengiriman, akun Anda, dan batasan yang perlu dipahami sebelum memakai aplikasi."
+>
+  <button class="btn btn-sm btn-outline-secondary" type="button" (click)="load()" [disabled]="loading()">
+    <app-icon name="refresh" [size]="15" /> Perbarui
+  </button>
+</app-page-header>
+
+@if (error(); as message) {
+  <div class="alert alert-danger">
+    <app-icon name="circle-alert" [size]="16" />
+    <span>{{ message }}</span>
+  </div>
+}
+
+<div class="row g-3">
+  <div class="col-12 col-xl-7">
+    <section class="app-card h-100">
+      <div class="app-card__head">
+        <div>
+          <h2><app-icon name="plug" [size]="16" /> Kanal Pengiriman</h2>
+          <small>Status aktual integrasi, bukan rencana roadmap.</small>
+        </div>
+      </div>
+      <div class="app-card__body">
+        @if (info(); as sys) {
+          <div class="row g-3 mb-3">
+            <div class="col-6 col-md-3">
+              <p class="small text-muted mb-0">Aplikasi</p>
+              <strong class="d-block">{{ sys.applicationName }}</strong>
+            </div>
+            <div class="col-6 col-md-3">
+              <p class="small text-muted mb-0">Versi</p>
+              <strong class="d-block ui-num">{{ sys.version }}</strong>
+            </div>
+            <div class="col-6 col-md-3">
+              <p class="small text-muted mb-0">Kanal aktif</p>
+              <strong class="d-block">{{ sys.activeDeliveryChannel }}</strong>
+            </div>
+            <div class="col-6 col-md-3">
+              <p class="small text-muted mb-0">Cloud API</p>
+              @if (sys.cloudApiConfigured) {
+                <span class="status-pill status-pill--ok">Terkonfigurasi</span>
+              } @else {
+                <span class="status-pill status-pill--warn">Belum diaktifkan</span>
+              }
+            </div>
+          </div>
+
+          <div class="channel-list">
+            @for (ch of sys.channels; track ch.key) {
+              <div class="channel-row" [class.channel-row--off]="!ch.isImplemented">
+                <span class="channel-row__icon">
+                  <app-icon [name]="ch.isImplemented ? 'badge-check' : 'circle-slash'" [size]="16" />
+                </span>
+                <div class="flex-grow-1 min-w-0">
+                  <strong>{{ ch.label }}</strong>
+                  <p class="small text-muted mb-0">{{ ch.description }}</p>
+                </div>
+                @if (ch.isImplemented) {
+                  <span class="status-pill status-pill--ok">Tersedia</span>
+                } @else {
+                  <span class="status-pill status-pill--muted">Belum diimplementasi</span>
+                }
+              </div>
+            }
+          </div>
+
+          <div class="notice mt-3">
+            <app-icon name="info" [size]="16" />
+            <span>
+              Aplikasi ini <strong>tidak</strong> terhubung ke WhatsApp Business mobile dan tidak melakukan otomasi
+              browser. Yang dilakukan hanya menyiapkan tautan <span class="code-chip">wa.me</span> berisi pesan, lalu
+              admin mengirim sendiri dan mencatat hasilnya.
+            </span>
+          </div>
+        } @else {
+          <app-empty-state [loading]="loading()" icon="plug" title="Informasi sistem belum termuat" description="" />
+        }
+      </div>
+    </section>
+  </div>
+
+  <div class="col-12 col-xl-5">
+    <section class="app-card mb-3">
+      <div class="app-card__head">
+        <div>
+          <h2><app-icon name="user-cog" [size]="16" /> Akun Anda</h2>
+          <small>Data profil dibaca dari endpoint /api/auth/me.</small>
+        </div>
+        <button class="btn btn-sm btn-icon btn-ghost" type="button" (click)="refreshProfile()" [disabled]="refreshing()" data-tip="Perbarui profil" aria-label="Perbarui profil">
+          <app-icon name="refresh" [size]="15" />
+        </button>
+      </div>
+      <div class="app-card__body">
+        @if (profile(); as p) {
+          <div class="d-flex align-items-center gap-3 mb-3">
+            <span class="ui-avatar ui-avatar--lg">{{ p.displayName | initials }}</span>
+            <div class="min-w-0">
+              <div class="fw-semibold text-truncate">{{ p.displayName }}</div>
+              <small class="text-muted">{{ p.email }}</small>
+            </div>
+            <span class="status-pill status-pill--primary ms-auto">{{ p.role }}</span>
+          </div>
+          <dl class="detail-list">
+            <div><dt>Login terakhir</dt><dd>{{ p.lastLoginAt | dateTime }}</dd></div>
+            <div><dt>Peran</dt><dd>{{ p.role }}</dd></div>
+          </dl>
+        } @else {
+          <p class="text-muted small mb-0">Sesi tidak dikenali. Silakan login ulang.</p>
+        }
+
+        <dl class="detail-list mt-3">
+          <div><dt><app-icon name="database" [size]="14" /> API</dt><dd class="ui-num">{{ apiUrl }}</dd></div>
+          <div>
+            <dt><app-icon name="key-round" [size]="14" /> Token</dt>
+            <dd>
+              @if (auth.isLoggedIn) {
+                Tersimpan di localStorage (JWT, kedaluwarsa otomatis)
+              } @else {
+                Tidak ada sesi aktif
+              }
+            </dd>
+          </div>
+        </dl>
+
+        <button class="btn btn-outline-danger btn-sm" type="button" (click)="auth.logout()">
+          <app-icon name="logout" [size]="15" /> Keluar dari sesi
+        </button>
+      </div>
+    </section>
+
+    <section class="app-card">
+      <div class="app-card__head">
+        <div>
+          <h2><app-icon name="list-todo" [size]="16" /> Checklist operasional</h2>
+        </div>
+      </div>
+      <div class="app-card__body">
+        <ul class="check-list small">
+          <li>
+            <app-icon name="check" [size]="14" />
+            <span>Import Excel selalu diawali <strong>Pratinjau validasi</strong> supaya baris duplikat terlihat lebih dulu.</span>
+          </li>
+          <li>
+            <app-icon name="check" [size]="14" />
+            <span>Kontak opt-out otomatis dilewati saat menambah penerima campaign.</span>
+          </li>
+          <li>
+            <app-icon name="check" [size]="14" />
+            <span>Campaign hanya bisa diselesaikan bila tidak ada penerima berstatus Menunggu.</span>
+          </li>
+          <li>
+            <app-icon name="check" [size]="14" />
+            <span>Password &amp; JWT secret disimpan di <span class="code-chip">dotnet user-secrets</span> / environment, tidak di repo.</span>
+          </li>
+          <li>
+            <app-icon name="check" [size]="14" />
+            <span>Backup database SQL Server adalah tanggung jawab tim IT, bukan aplikasi ini.</span>
+          </li>
+        </ul>
+        <a class="btn btn-sm btn-outline-secondary mt-2" routerLink="/opt-outs">
+          <app-icon name="opt-out" [size]="15" /> Buka daftar opt-out
+        </a>
+      </div>
+    </section>
+  </div>
+</div>

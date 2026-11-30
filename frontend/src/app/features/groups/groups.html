@@ -1,0 +1,210 @@
+<app-page-header
+  [title]="'Grup Kontak'"
+  icon="groups"
+  [subtitle]="groups().length + ' grup • ' + totalMembers() + ' keanggotaan. Grup dipakai untuk menambahkan penerima campaign secara massal.'"
+>
+  <button class="btn btn-primary btn-sm" type="button" (click)="openNew()">
+    <app-icon name="plus" [size]="15" /> Buat Grup
+  </button>
+</app-page-header>
+
+@if (error(); as message) {
+  <div class="alert alert-danger">
+    <app-icon name="circle-alert" [size]="16" />
+    <span>{{ message }}</span>
+  </div>
+}
+
+<div class="row g-3">
+  @if (loading()) {
+    <div class="col-12">
+      <app-empty-state [loading]="true" title="Memuat grup" description="" />
+    </div>
+  } @else if (groups().length === 0) {
+    <div class="col-12">
+      <app-empty-state
+        icon="folder"
+        title="Belum ada grup"
+        description="Buat grup seperti Customers atau Event Participants agar seleksi penerima campaign lebih cepat."
+      >
+        <button class="btn btn-primary btn-sm" type="button" (click)="openNew()">
+          <app-icon name="plus" [size]="15" /> Buat grup pertama
+        </button>
+      </app-empty-state>
+    </div>
+  } @else {
+    @for (g of groups(); track g.id) {
+      <div class="col-12 col-md-6 col-xl-4">
+        <article class="app-card group-card h-100">
+          <div class="app-card__body d-flex flex-column h-100">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+              <div class="d-flex align-items-center gap-2 min-w-0">
+                <span class="group-card__icon"><app-icon name="folder" [size]="16" /></span>
+                <h3 class="h6 mb-0 text-truncate">{{ g.name }}</h3>
+              </div>
+              <span class="status-pill status-pill--primary ui-num">{{ g.memberCount }} anggota</span>
+            </div>
+            <p class="text-muted small flex-grow-1 mb-3 mt-2">{{ g.description || 'Tanpa deskripsi.' }}</p>
+            <small class="cell-sub mb-3">Dibuat {{ g.createdAt | dateTime }}</small>
+            <div class="group-card__actions">
+              <button class="btn btn-sm btn-outline-secondary" type="button" (click)="openMembers(g)">
+                <app-icon name="users" [size]="15" /> Kelola anggota
+              </button>
+              <button class="btn btn-sm btn-icon btn-ghost" type="button" (click)="openEdit(g)" data-tip="Edit grup" [attr.aria-label]="'Edit grup ' + g.name">
+                <app-icon name="edit" [size]="15" />
+              </button>
+              <button class="btn btn-sm btn-icon btn-ghost btn-ghost--danger" type="button" (click)="remove(g)" data-tip="Hapus grup" [attr.aria-label]="'Hapus grup ' + g.name">
+                <app-icon name="delete" [size]="15" />
+              </button>
+            </div>
+          </div>
+        </article>
+      </div>
+    }
+  }
+</div>
+
+@if (editor(); as ed) {
+  <div class="app-modal-backdrop" (click)="closeEditor()">
+    <div class="app-modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <div class="app-modal__head">
+        <h5 class="mb-0">{{ ed.mode === 'new' ? 'Buat grup baru' : 'Edit grup' }}</h5>
+        <button class="btn btn-sm btn-icon btn-ghost" type="button" (click)="closeEditor()" aria-label="Tutup">
+          <app-icon name="close" [size]="16" />
+        </button>
+      </div>
+
+      <form [formGroup]="form" (ngSubmit)="save()">
+        <div class="mb-3">
+          <label class="form-label" for="g-name">Nama grup *</label>
+          <input id="g-name" class="form-control" formControlName="name" placeholder="mis. Customer Jabodetabek" />
+          @if (form.controls.name.invalid && form.controls.name.touched) {
+            <div class="text-danger small mt-1">Nama grup wajib diisi (maks. 150 karakter).</div>
+          }
+          <small class="form-text">Nama grup harus unik.</small>
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="g-desc">Deskripsi</label>
+          <textarea id="g-desc" class="form-control" rows="3" formControlName="description" placeholder="Opsional"></textarea>
+        </div>
+
+        <div class="app-modal__foot">
+          <button class="btn btn-outline-secondary" type="button" (click)="closeEditor()">Batal</button>
+          <button class="btn btn-primary" type="submit" [disabled]="saving()">
+            @if (saving()) {
+              <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Menyimpan…
+            } @else {
+              <app-icon name="save" [size]="16" /> Simpan
+            }
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+@if (memberGroup(); as g) {
+  <div class="app-modal-backdrop" (click)="closeMembers()">
+    <div class="app-modal app-modal--wide" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <div class="app-modal__head">
+        <div>
+          <h5 class="mb-1">Anggota: {{ g.name }}</h5>
+          <small>
+            Yang bisa ditambahkan hanya kontak aktif dengan consent <em>Granted</em> dan nomor 628.
+          </small>
+        </div>
+        <button class="btn btn-sm btn-icon btn-ghost" type="button" (click)="closeMembers()" aria-label="Tutup">
+          <app-icon name="close" [size]="16" />
+        </button>
+      </div>
+
+      @if (memberBusy()) {
+        <div class="d-flex align-items-center gap-2 text-muted small mb-2">
+          <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Menyimpan keanggotaan…
+        </div>
+      }
+
+      <div class="row g-3">
+        <div class="col-12 col-lg-6">
+          <p class="form-label mb-2">Saat ini ({{ members().length }})</p>
+          <div class="member-list">
+            @if (members().length === 0) {
+              <p class="text-muted small mb-0">Belum ada anggota di grup ini.</p>
+            } @else {
+              @for (m of members(); track m.id) {
+                <div class="member-row">
+                  <div class="d-flex align-items-center gap-2 min-w-0">
+                    <span class="ui-avatar">{{ m.fullName | initials }}</span>
+                    <div class="min-w-0">
+                      <strong class="d-block text-truncate">{{ m.fullName }}</strong>
+                      <small class="cell-sub ui-num">{{ m.phoneNumber }}</small>
+                    </div>
+                  </div>
+                  <button
+                    class="btn btn-sm btn-icon btn-ghost btn-ghost--danger"
+                    type="button"
+                    (click)="removeMember(m)"
+                    data-tip="Keluarkan dari grup"
+                    [attr.aria-label]="'Keluarkan ' + m.fullName + ' dari grup' "
+                  >
+                    <app-icon name="close" [size]="15" />
+                  </button>
+                </div>
+              }
+            }
+          </div>
+        </div>
+
+        <div class="col-12 col-lg-6">
+          <p class="form-label mb-2">Kontak tersedia</p>
+          <div class="ui-search mb-2">
+            <app-icon name="search" [size]="15" />
+            <input
+              class="form-control form-control-sm"
+              type="search"
+              placeholder="Cari nama atau nomor…"
+              aria-label="Cari kontak"
+              [value]="candidateFilter()"
+              (input)="candidateFilter.set($any($event.target).value)"
+            />
+          </div>
+          <div class="member-list">
+            @if (filteredCandidates().length === 0) {
+              <p class="text-muted small mb-0">Tidak ada kandidat. Tambahkan kontak dulu atau ubah kata kunci.</p>
+            } @else {
+              @for (c of filteredCandidates(); track c.id) {
+                <label class="member-row member-row--pick">
+                  <span class="d-flex align-items-center gap-2 min-w-0">
+                    <input
+                      class="form-check-input"
+                      type="checkbox"
+                      [checked]="selectedCandidates().includes(c.id)"
+                      (change)="toggleCandidate(c.id)"
+                    />
+                    <span class="ui-avatar">{{ c.fullName | initials }}</span>
+                    <span class="min-w-0">
+                      <strong class="d-block text-truncate">{{ c.fullName }}</strong>
+                      <small class="cell-sub ui-num">{{ c.phoneNumber }}{{ c.company ? ' • ' + c.company : '' }}</small>
+                    </span>
+                  </span>
+                </label>
+              }
+            }
+          </div>
+
+          <div class="d-flex justify-content-between align-items-center mt-3">
+            <small class="text-muted ui-num">{{ selectedCandidates().length }} dipilih</small>
+            <button
+              class="btn btn-primary btn-sm"
+              type="button"
+              [disabled]="selectedCandidates().length === 0 || memberBusy()"
+              (click)="addSelected()"
+            >
+              <app-icon name="plus" [size]="15" /> Tambahkan ke grup
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+}

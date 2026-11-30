@@ -1,0 +1,702 @@
+:host {
+  display: block;
+  --sidebar-w: 252px;
+  --sidebar-w-collapsed: 76px;
+}
+
+.app-shell {
+  display: flex;
+  min-height: 100vh;
+  background: var(--ui-bg);
+}
+
+/* ---------- Sidebar ---------- */
+
+.app-sidebar {
+  width: var(--sidebar-w);
+  flex: 0 0 var(--sidebar-w);
+  background: var(--ui-surface);
+  border-right: 1px solid var(--ui-border);
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  transition: width var(--ui-t), flex-basis var(--ui-t);
+  scrollbar-width: thin;
+}
+
+.app-shell--collapsed .app-sidebar {
+  width: var(--sidebar-w-collapsed);
+  flex-basis: var(--sidebar-w-collapsed);
+}
+
+.app-sidebar__top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 76px;
+  flex: 0 0 76px;
+  padding: 0 20px;
+  border-bottom: 1px solid #f0f3f1;
+}
+
+.app-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+  color: var(--ui-text);
+  white-space: nowrap;
+
+  &:hover {
+    color: var(--ui-text);
+  }
+}
+
+.app-brand__mark {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  border-radius: 12px;
+  display: block;
+  overflow: hidden;
+  box-shadow: 0 6px 14px rgba(12, 118, 83, 0.17);
+
+  img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+  }
+}
+
+.app-brand__text {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+
+  strong {
+    display: block;
+    font-family: var(--ui-font-head);
+    font-size: 0.94rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  small {
+    display: block;
+    margin-top: 3px;
+    color: #95a29e;
+    font-size: 0.69rem;
+  }
+}
+
+.app-shell--collapsed .app-brand__text {
+  display: none;
+}
+
+.app-shell--collapsed .app-sidebar__top {
+  justify-content: center;
+  padding-inline: 0;
+}
+
+.app-shell--collapsed .app-brand {
+  flex: 0 0 auto;
+  gap: 0;
+}
+
+/* ---------- Navigasi ---------- */
+
+.app-nav {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 12px 16px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.app-nav__group-label {
+  font-size: 0.63rem;
+  text-transform: uppercase;
+  letter-spacing: 0.11em;
+  color: #a0aaa6;
+  margin: 13px 12px 6px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.app-nav__group:first-child .app-nav__group-label {
+  margin-top: 4px;
+}
+
+.app-shell--collapsed .app-nav__group-label {
+  display: none;
+}
+
+.app-shell--collapsed .app-nav__group + .app-nav__group {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--ui-border);
+}
+
+.app-nav__link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  height: 43px;
+  padding: 0 13px;
+  border-radius: var(--ui-r);
+  color: #64716d;
+  font-size: 0.815rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color var(--ui-t), color var(--ui-t);
+
+  &:hover {
+    background: #f4f8f6;
+    color: var(--ui-accent-hover);
+  }
+
+  &--active {
+    background: #eaf5f0;
+    color: var(--ui-accent-active);
+    font-weight: 700;
+
+    .app-nav__icon {
+      color: #118267;
+    }
+  }
+}
+
+.app-shell--collapsed .app-nav__link {
+  justify-content: center;
+  padding: 0;
+  gap: 0;
+}
+
+.app-shell--collapsed .app-nav__label {
+  display: none;
+}
+
+.app-nav__icon {
+  display: inline-flex;
+  flex: 0 0 18px;
+  color: currentcolor;
+}
+
+/* ---------- Kaki sidebar ---------- */
+
+.app-sidebar__foot {
+  margin-top: auto;
+  padding: 14px;
+  border-top: 1px solid var(--ui-border);
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.app-status-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.66rem;
+  color: #668078;
+  background: #f5faf7;
+  border: 1px solid #e4eee8;
+  border-radius: 9px;
+  padding: 9px 10px;
+  white-space: nowrap;
+
+  &__dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #e99a39;
+    flex: 0 0 7px;
+  }
+}
+
+.app-shell--collapsed .app-status-chip {
+  justify-content: center;
+  padding: 10px 0;
+}
+
+.app-shell--collapsed .app-status-chip__text {
+  display: none;
+}
+
+.app-usercard {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 4px 0;
+  min-width: 0;
+}
+
+.app-shell--collapsed .app-usercard {
+  justify-content: center;
+  padding: 13px 0 0;
+}
+
+.app-usercard__avatar {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  border-radius: 50%;
+  background: var(--ui-info-soft);
+  color: var(--ui-info);
+  display: grid;
+  place-items: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+
+  &--static {
+    cursor: default;
+  }
+}
+
+.app-usercard__meta {
+  min-width: 0;
+  flex: 1;
+
+  strong {
+    display: block;
+    font-size: 0.76rem;
+    font-weight: 700;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  small {
+    color: #98a39e;
+    font-size: 0.66rem;
+  }
+}
+
+.app-shell--collapsed .app-usercard__meta {
+  display: none;
+}
+
+/* ---------- Tombol ikon ---------- */
+
+.app-iconbtn {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  border: 0;
+  border-radius: var(--ui-r-sm);
+  background: transparent;
+  color: var(--ui-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  transition: background-color var(--ui-t), color var(--ui-t);
+
+  &:hover {
+    background: var(--ui-surface-3);
+    color: var(--ui-text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ui-accent);
+    outline-offset: 1px;
+  }
+}
+
+.app-sidebar__top .app-iconbtn {
+  width: 28px;
+  height: 28px;
+  flex-basis: 28px;
+  border-radius: 7px;
+  color: #8c9994;
+  margin-left: auto;
+
+  &:hover {
+    background: #f0f5f2;
+    color: var(--ui-accent-active);
+  }
+}
+
+.app-shell--collapsed .app-sidebar__top .app-iconbtn {
+  margin-left: 0;
+}
+
+/* Tombol ikon di topbar memakai kotak bergaris seperti pada template */
+.app-topbar .app-iconbtn {
+  width: 34px;
+  height: 34px;
+  flex-basis: 34px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-r);
+  background: var(--ui-surface);
+  color: #72817b;
+
+  &:hover {
+    border-color: #cddbd5;
+    background: #f4f8f6;
+    color: var(--ui-accent-active);
+  }
+}
+
+/* ---------- Topbar ---------- */
+
+.app-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-topbar {
+  height: 64px;
+  background: var(--ui-surface);
+  border-bottom: 1px solid var(--ui-border);
+  display: flex;
+  align-items: center;
+  gap: var(--ui-s-3);
+  padding: 0 30px;
+  position: sticky;
+  top: 0;
+  z-index: 30;
+}
+
+.app-crumb {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  min-width: 0;
+  color: #7c8985;
+
+  &__item {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: #7c8985;
+
+    &--current {
+      color: #243b34;
+      font-weight: 700;
+      font-family: var(--ui-font-head);
+    }
+  }
+
+  &__sep {
+    color: #c3cec9;
+  }
+}
+
+.app-topbar__spacer {
+  flex: 1;
+}
+
+.app-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-surface);
+  border-radius: 30px;
+  padding: 5px 11px 5px 5px;
+  font-size: 0.8rem;
+  color: var(--ui-text);
+  cursor: pointer;
+  transition: border-color var(--ui-t), box-shadow var(--ui-t);
+
+  &:hover {
+    border-color: #cddbd5;
+    box-shadow: var(--ui-sh-xs);
+  }
+
+  small {
+    display: block;
+    color: #98a39e;
+    font-size: 0.63rem;
+    line-height: 1.3;
+  }
+
+  &__text {
+    text-align: left;
+    font-weight: 700;
+    font-size: 0.7rem;
+    line-height: 1.3;
+  }
+
+  &__chev {
+    color: #96a29d;
+  }
+}
+
+.app-user__avatar {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  border-radius: 50%;
+  background: var(--ui-info-soft);
+  color: var(--ui-info);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+}
+
+.app-menu-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+}
+
+.app-dropdown {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  width: 258px;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-r-lg);
+  box-shadow: var(--ui-sh-lg);
+  padding: 8px;
+  z-index: 50;
+  animation: ui-pop 140ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes ui-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.app-dropdown__head {
+  margin: 6px 8px 2px;
+  font-weight: 600;
+  font-size: 0.86rem;
+
+  small {
+    display: block;
+    color: var(--ui-muted);
+    font-weight: 400;
+    font-size: 0.74rem;
+  }
+}
+
+.app-dropdown__meta {
+  font-size: 0.72rem;
+  color: var(--ui-muted);
+  margin: 0 8px 8px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.app-dropdown__divider {
+  height: 1px;
+  background: var(--ui-border);
+  margin: 6px 0;
+}
+
+.app-dropdown__item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  padding: 8px 10px;
+  border-radius: var(--ui-r-sm);
+  font-size: 0.84rem;
+  color: var(--ui-text-2);
+  text-decoration: none;
+  transition: background-color var(--ui-t), color var(--ui-t);
+
+  &:hover {
+    background: var(--ui-surface-3);
+    color: var(--ui-text);
+  }
+
+  &--danger {
+    color: var(--ui-danger-text);
+
+    &:hover {
+      background: var(--ui-danger-soft);
+      color: var(--ui-danger-text);
+    }
+  }
+}
+
+/* ---------- Konten ---------- */
+
+.app-content {
+  padding: 0 var(--ui-content-pad) 32px;
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  max-width: 1700px;
+  margin-inline: auto;
+}
+
+/* ---------- Konfirmasi ---------- */
+
+.app-modal--confirm {
+  width: min(430px, 100%);
+  padding: var(--ui-s-6);
+  text-align: left;
+}
+
+.app-confirm__icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--ui-info-soft);
+  color: var(--ui-info-text);
+  margin-bottom: 14px;
+
+  &--danger {
+    background: var(--ui-danger-soft);
+    color: var(--ui-danger-text);
+  }
+}
+
+/* ---------- Skip link ---------- */
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 8px;
+  z-index: 2000;
+  background: var(--ui-accent);
+  color: #fff;
+  padding: 8px 14px;
+  border-radius: var(--ui-r);
+
+  &:focus {
+    left: 12px;
+    color: #fff;
+  }
+}
+
+.app-backdrop {
+  display: none;
+}
+
+/* ---------- Tablet & mobile ---------- */
+
+@media (max-width: 991.98px) {
+  .app-sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 1090;
+    width: 268px;
+    flex-basis: 268px;
+    transform: translateX(-100%);
+    transition: transform var(--ui-t);
+    box-shadow: 12px 0 30px rgba(20, 44, 36, 0.13);
+  }
+
+  /* Preferensi collapse tidak boleh membuat drawer tak terbaca di layar sempit */
+  .app-shell--collapsed .app-sidebar {
+    width: 268px;
+    flex-basis: 268px;
+  }
+
+  .app-shell--collapsed .app-brand__text,
+  .app-shell--collapsed .app-nav__label,
+  .app-shell--collapsed .app-nav__group-label,
+  .app-shell--collapsed .app-usercard__meta,
+  .app-shell--collapsed .app-status-chip__text {
+    display: block;
+  }
+
+  .app-shell--collapsed .app-brand {
+    flex: 1;
+    gap: 12px;
+  }
+
+  .app-shell--collapsed .app-sidebar__top {
+    justify-content: flex-start;
+    padding: 0 20px;
+  }
+
+  .app-shell--collapsed .app-sidebar__top .app-iconbtn {
+    margin-left: auto;
+  }
+
+  .app-shell--collapsed .app-nav {
+    padding: 8px 12px 16px;
+  }
+
+  .app-shell--collapsed .app-nav__link {
+    justify-content: flex-start;
+    padding: 0 13px;
+    gap: 13px;
+  }
+
+  .app-shell--collapsed .app-usercard {
+    justify-content: flex-start;
+    padding: 13px 4px 0;
+  }
+
+  .app-shell--collapsed .app-status-chip {
+    justify-content: flex-start;
+    padding: 9px 10px;
+  }
+
+  .app-shell--collapsed .app-nav__group + .app-nav__group {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .app-shell--open .app-sidebar {
+    transform: translateX(0);
+  }
+
+  .app-shell--open .app-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(16, 24, 40, 0.5);
+    z-index: 1085;
+    animation: ui-fade 140ms ease-out;
+  }
+
+  .app-topbar {
+    padding: 0 20px;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .app-topbar {
+    padding: 0 16px;
+  }
+
+  .app-toasts {
+    right: var(--ui-s-3);
+    left: var(--ui-s-3);
+    bottom: var(--ui-s-3);
+    max-width: none;
+  }
+}

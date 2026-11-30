@@ -1,0 +1,499 @@
+<app-page-header
+  title="Kontak"
+  icon="contacts"
+  [subtitle]="'Total ' + total() + ' kontak tersimpan. Nomor dinormalisasi ke format 62… saat disimpan.'"
+>
+  <a class="btn btn-outline-secondary btn-sm" routerLink="/import">
+    <app-icon name="import" [size]="15" /> Import Excel
+  </a>
+  <button class="btn btn-primary btn-sm" type="button" (click)="openCreate()">
+    <app-icon name="plus" [size]="15" /> Tambah Kontak
+  </button>
+</app-page-header>
+
+<div class="filter-bar">
+  <div class="filter-bar__field filter-bar__field--wide">
+    <label for="q">Cari nama / nomor / perusahaan</label>
+    <div class="ui-search">
+      <app-icon name="search" [size]="15" />
+      <input
+        id="q"
+        class="form-control form-control-sm"
+        type="search"
+        [value]="search()"
+        (input)="onSearchChange($any($event.target).value)"
+        placeholder="mis. Budi atau 0812"
+      />
+    </div>
+  </div>
+
+  <div class="filter-bar__field">
+    <label for="f-group">Grup</label>
+    <select id="f-group" class="form-select form-select-sm" (change)="onGroupFilterChange($event)">
+      <option value="">Semua grup</option>
+      @for (g of groups(); track g.id) {
+        <option [value]="g.id">{{ g.name }}</option>
+      }
+    </select>
+  </div>
+
+  <div class="filter-bar__field">
+    <label for="f-consent">Consent</label>
+    <select
+      id="f-consent"
+      class="form-select form-select-sm"
+      [value]="consentStatus()"
+      (change)="consentStatus.set($any($event.target).value); applyFilters()"
+    >
+      @for (opt of consentFilterOptions; track opt.value) {
+        <option [value]="opt.value">{{ opt.label }}</option>
+      }
+    </select>
+  </div>
+
+  <div class="filter-bar__field">
+    <label for="f-optout">Status opt-out</label>
+    <select
+      id="f-optout"
+      class="form-select form-select-sm"
+      [value]="optedOut()"
+      (change)="optedOut.set($any($event.target).value); applyFilters()"
+    >
+      @for (opt of optOutFilterOptions; track opt.value) {
+        <option [value]="opt.value">{{ opt.label }}</option>
+      }
+    </select>
+  </div>
+
+  <div class="filter-bar__field filter-bar__field--action">
+    <button class="btn btn-sm btn-outline-secondary" type="button" (click)="resetFilters()">
+      <app-icon name="undo" [size]="15" /> Reset
+    </button>
+  </div>
+</div>
+
+@if (loadError(); as message) {
+  <div class="alert alert-danger">
+    <app-icon name="circle-alert" [size]="16" />
+    <span>{{ message }}</span>
+  </div>
+}
+
+<div class="table-wrap">
+  @if (loading()) {
+    <app-empty-state [loading]="true" title="Memuat kontak" description="" />
+  } @else if (items().length === 0) {
+    <app-empty-state
+      icon="contacts"
+      title="Tidak ada kontak yang cocok"
+      description="Ubah filter, atau tambahkan kontak baru / import dari Excel."
+    >
+      <button class="btn btn-primary btn-sm" type="button" (click)="openCreate()">
+        <app-icon name="plus" [size]="15" /> Tambah Kontak
+      </button>
+      <a class="btn btn-outline-secondary btn-sm ms-2" routerLink="/import">
+        <app-icon name="import" [size]="15" /> Import Excel
+      </a>
+    </app-empty-state>
+  } @else {
+    <div class="table-responsive">
+      <table class="table align-middle">
+        <thead>
+          <tr>
+            <th>Nama</th>
+            <th>Nomor WhatsApp</th>
+            <th>Perusahaan</th>
+            <th>Consent</th>
+            <th>Grup</th>
+            <th>Status</th>
+            <th class="text-end">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (c of items(); track c.id) {
+            <tr>
+              <td>
+                <div class="d-flex align-items-center gap-2">
+                  <span class="ui-avatar">{{ c.fullName | initials }}</span>
+                  <div class="min-w-0">
+                    <button class="cell-link" type="button" (click)="openDetail(c)" [attr.aria-label]="'Lihat detail ' + c.fullName">
+                      {{ c.fullName }}
+                    </button>
+                    @if (c.category) {
+                      <small class="cell-sub text-truncate">{{ c.category }}</small>
+                    }
+                  </div>
+                </div>
+              </td>
+              <td>
+                <span class="code-chip">{{ c.phoneNumber }}</span>
+                @if (c.isEligibleRecipient) {
+                  <div class="cell-ok">
+                    <app-icon name="shield-check" [size]="12" /> Siap dikirim
+                  </div>
+                }
+              </td>
+              <td class="small text-muted">{{ c.company || '-' }}</td>
+              <td><span [class]="c.consentStatus | statusClass">{{ c.consentStatus | statusLabel }}</span></td>
+              <td>
+                @if (c.groups.length) {
+                  @for (g of c.groups.slice(0, 2); track g.id) {
+                    <span class="status-pill status-pill--muted me-1">{{ g.name }}</span>
+                  }
+                  @if (c.groups.length > 2) {
+                    <small class="cell-sub d-inline">+{{ c.groups.length - 2 }} lagi</small>
+                  }
+                } @else {
+                  <span class="small text-muted">Tanpa grup</span>
+                }
+              </td>
+              <td>
+                @if (c.isOptedOut) {
+                  <span class="status-pill status-pill--danger">
+                    <app-icon name="bell-off" [size]="12" /> Opt-out
+                  </span>
+                } @else {
+                  <span class="status-pill status-pill--ok">Aktif</span>
+                }
+              </td>
+              <td class="text-end">
+                <div class="table-actions justify-content-end">
+                  <button
+                    class="btn btn-sm btn-icon btn-ghost"
+                    type="button"
+                    (click)="openEdit(c)"
+                    data-tip="Edit kontak"
+                    [attr.aria-label]="'Edit ' + c.fullName"
+                  >
+                    <app-icon name="edit" [size]="15" />
+                  </button>
+                  @if (c.isOptedOut) {
+                    <button
+                      class="btn btn-sm btn-icon btn-ghost btn-ghost--success"
+                      type="button"
+                      (click)="optIn(c)"
+                      data-tip="Cabut opt-out"
+                      [attr.aria-label]="'Cabut opt-out ' + c.fullName"
+                    >
+                      <app-icon name="bell" [size]="15" />
+                    </button>
+                  } @else {
+                    <button
+                      class="btn btn-sm btn-icon btn-ghost btn-ghost--danger"
+                      type="button"
+                      (click)="openOptOut(c)"
+                      data-tip="Tandai opt-out"
+                      [attr.aria-label]="'Tandai opt-out ' + c.fullName"
+                    >
+                      <app-icon name="bell-off" [size]="15" />
+                    </button>
+                  }
+                  <button
+                    class="btn btn-sm btn-icon btn-ghost"
+                    type="button"
+                    (click)="openDetail(c)"
+                    data-tip="Lihat detail"
+                    [attr.aria-label]="'Detail ' + c.fullName"
+                  >
+                    <app-icon name="eye" [size]="15" />
+                  </button>
+                  <button
+                    class="btn btn-sm btn-icon btn-ghost btn-ghost--danger"
+                    type="button"
+                    (click)="remove(c)"
+                    data-tip="Hapus kontak"
+                    [attr.aria-label]="'Hapus ' + c.fullName"
+                  >
+                    <app-icon name="delete" [size]="15" />
+                  </button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="px-3 pb-3">
+      <app-pagination
+        [page]="page()"
+        [total]="total()"
+        [pageSize]="pageSize"
+        (pageChange)="goToPage($event)"
+      />
+    </div>
+  }
+</div>
+
+@if (editing(); as ed) {
+  <div class="app-modal-backdrop" (click)="closeEditor()">
+    <div class="app-modal app-modal--wide" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <div class="app-modal__head">
+        <div>
+          <h5 class="mb-1">{{ editorIsNew() ? 'Tambah kontak' : 'Edit kontak' }}</h5>
+          <small>
+            Nomor dinormalisasi otomatis (08xx / +62 → 62…). Hanya kontak ber-consent <em>Sudah izin</em> yang bisa
+            masuk campaign.
+          </small>
+        </div>
+        <button class="btn btn-sm btn-icon btn-ghost" type="button" (click)="closeEditor()" aria-label="Tutup">
+          <app-icon name="close" [size]="16" />
+        </button>
+      </div>
+
+      <form [formGroup]="form" (ngSubmit)="save()">
+        <div class="row g-3">
+          <div class="col-12 col-md-6">
+            <label class="form-label" for="c-name">Nama lengkap *</label>
+            <input id="c-name" class="form-control" formControlName="fullName" [class.is-invalid]="!!fieldError('fullName')" />
+            @if (fieldError('fullName'); as msg) {
+              <div class="text-danger small mt-1">{{ msg }}</div>
+            }
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="form-label" for="c-phone">Nomor WhatsApp *</label>
+            <input
+              id="c-phone"
+              class="form-control"
+              formControlName="phoneNumber"
+              placeholder="0812xxxxxxx"
+              [class.is-invalid]="!!fieldError('phoneNumber')"
+            />
+            @if (fieldError('phoneNumber'); as msg) {
+              <div class="text-danger small mt-1">{{ msg }}</div>
+            }
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="form-label" for="c-email">Email</label>
+            <input id="c-email" type="email" class="form-control" formControlName="email" [class.is-invalid]="!!fieldError('email')" />
+            @if (fieldError('email'); as msg) {
+              <div class="text-danger small mt-1">{{ msg }}</div>
+            }
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="form-label" for="c-company">Perusahaan</label>
+            <input id="c-company" class="form-control" formControlName="company" placeholder="mis. PT_TMG" />
+          </div>
+          <div class="col-12 col-md-4">
+            <label class="form-label" for="c-category">Kategori</label>
+            <input id="c-category" class="form-control" formControlName="category" placeholder="mis. UMKM" />
+          </div>
+          <div class="col-12 col-md-4">
+            <label class="form-label" for="c-consent">Status consent</label>
+            <select id="c-consent" class="form-select" formControlName="consentStatus">
+              @for (opt of consentOptions; track opt) {
+                <option [value]="opt">{{ opt | statusLabel }}</option>
+              }
+            </select>
+          </div>
+          <div class="col-12 col-md-4">
+            <label class="form-label" for="c-source">Sumber consent</label>
+            <select id="c-source" class="form-select" formControlName="consentSource">
+              @for (opt of consentSources; track opt) {
+                <option [value]="opt">{{ opt | statusLabel }}</option>
+              }
+            </select>
+          </div>
+          <div class="col-12 col-md-4">
+            <label class="form-label" for="c-consent-at">Tanggal consent</label>
+            <input id="c-consent-at" type="date" class="form-control" formControlName="consentAt" />
+          </div>
+          <div class="col-12">
+            <label class="form-label">Grup</label>
+            @if (groups().length === 0) {
+              <p class="text-muted small mb-0">
+                Belum ada grup. Buat lewat
+                <a routerLink="/groups">menu Grup Kontak</a>.
+              </p>
+            } @else {
+              <div class="chip-checks">
+                @for (g of groups(); track g.id) {
+                  <label class="chip-check" [class.chip-check--on]="selectedGroups().includes(g.id)" [for]="'g-' + g.id">
+                    <input
+                      class="form-check-input"
+                      type="checkbox"
+                      [id]="'g-' + g.id"
+                      [checked]="selectedGroups().includes(g.id)"
+                      (change)="toggleGroup(g.id)"
+                    />
+                    <span>{{ g.name }}</span>
+                  </label>
+                }
+              </div>
+              <small class="form-text">{{ selectedGroups().length }} grup dipilih.</small>
+            }
+          </div>
+        </div>
+
+        <div class="col-12 mt-3">
+          <label class="form-label" for="c-notes">Catatan</label>
+          <textarea id="c-notes" class="form-control" rows="2" formControlName="notes" placeholder="Konteks, sumber nomor, atau catatan internal"></textarea>
+        </div>
+
+        <div class="app-modal__foot">
+          <button class="btn btn-outline-secondary" type="button" (click)="closeEditor()">Batal</button>
+          <button class="btn btn-primary" type="submit" [disabled]="saving()">
+            @if (saving()) {
+              <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Menyimpan…
+            } @else {
+              <app-icon name="save" [size]="16" /> Simpan
+            }
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+@if (optOutTarget(); as target) {
+  <div class="app-modal-backdrop" (click)="closeOptOut()">
+    <div class="app-modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <div class="app-modal__head">
+        <div>
+          <h5 class="mb-1">
+            <app-icon name="bell-off" [size]="16" /> Tandai opt-out
+          </h5>
+          <small>{{ target.fullName }} • {{ target.phoneNumber }}</small>
+        </div>
+        <button class="btn btn-sm btn-icon btn-ghost" type="button" (click)="closeOptOut()" aria-label="Tutup">
+          <app-icon name="close" [size]="16" />
+        </button>
+      </div>
+
+      <div class="notice">
+        <app-icon name="triangle-alert" [size]="16" />
+        <span>
+          Setelah opt-out, kontak ini otomatis dilewati saat menambah penerima campaign dan konfirmasi pengiriman
+          akan ditolak.
+        </span>
+      </div>
+
+      <form [formGroup]="optOutForm" class="mt-3">
+        <div class="mb-3">
+          <label class="form-label" for="oo-source">Sumber permintaan</label>
+          <select id="oo-source" class="form-select" formControlName="source">
+            @for (src of optOutSources; track src) {
+              <option [value]="src">{{ src | statusLabel }}</option>
+            }
+          </select>
+        </div>
+        <div class="mb-0">
+          <label class="form-label" for="oo-reason">Alasan (opsional)</label>
+          <textarea id="oo-reason" class="form-control" rows="2" formControlName="reason" placeholder="mis. Minta berhenti via chat"></textarea>
+        </div>
+      </form>
+
+      <div class="app-modal__foot">
+        <button class="btn btn-outline-secondary" type="button" (click)="closeOptOut()">Batal</button>
+        <button class="btn btn-danger" type="button" (click)="confirmOptOut()">
+          <app-icon name="bell-off" [size]="16" /> Simpan opt-out
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (detail(); as c) {
+  <div class="app-modal-backdrop" (click)="closeDetail()">
+    <div class="app-modal app-modal--wide" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <div class="app-modal__head">
+        <div class="d-flex align-items-center gap-2 min-w-0">
+          <span class="ui-avatar ui-avatar--lg">{{ c.fullName | initials }}</span>
+          <div class="min-w-0">
+            <h5 class="mb-1 text-truncate">{{ c.fullName }}</h5>
+            <small>Kontak #{{ c.id }} • dibuat {{ c.createdAt | dateTime }}</small>
+          </div>
+        </div>
+        <button class="btn btn-sm btn-icon btn-ghost" type="button" (click)="closeDetail()" aria-label="Tutup">
+          <app-icon name="close" [size]="16" />
+        </button>
+      </div>
+
+      <div class="row g-3">
+        <div class="col-12 col-md-6">
+          <dl class="app-detail-list">
+            <div><dt>Nomor</dt><dd><span class="code-chip">{{ c.phoneNumber }}</span></dd></div>
+            <div><dt>Email</dt><dd>{{ c.email || '-' }}</dd></div>
+            <div><dt>Perusahaan</dt><dd>{{ c.company || '-' }}</dd></div>
+            <div><dt>Kategori</dt><dd>{{ c.category || '-' }}</dd></div>
+            <div><dt>Sumber kanal</dt><dd>{{ c.sourceChannel | statusLabel }}</dd></div>
+            <div><dt>Catatan</dt><dd>{{ c.notes || '-' }}</dd></div>
+          </dl>
+        </div>
+        <div class="col-12 col-md-6">
+          <div class="d-flex flex-wrap gap-2 mb-2">
+            <span [class]="c.consentStatus | statusClass">Consent: {{ c.consentStatus | statusLabel }}</span>
+            @if (c.isOptedOut) {
+              <span class="status-pill status-pill--danger">
+                <app-icon name="bell-off" [size]="12" /> Opt-out{{ c.optedOutAt ? ' • ' + (c.optedOutAt | dateTime) : '' }}
+              </span>
+            } @else {
+              <span class="status-pill status-pill--ok">Aktif</span>
+            }
+            @if (c.isEligibleRecipient) {
+              <span class="status-pill status-pill--primary">
+                <app-icon name="shield-check" [size]="12" /> Memenuhi syarat kirim
+              </span>
+            }
+          </div>
+
+          <p class="form-label mb-2">Grup</p>
+          @if (c.groups.length) {
+            <div class="d-flex flex-wrap gap-2">
+              @for (g of c.groups; track g.id) {
+                <span class="status-pill status-pill--muted">{{ g.name }}</span>
+              }
+            </div>
+          } @else {
+            <p class="small text-muted">Belum masuk grup mana pun.</p>
+          }
+
+          <p class="mt-3 form-label mb-2">Riwayat consent</p>
+          @if (detailLoading()) {
+            <div class="d-flex align-items-center gap-2 text-muted small">
+              <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Memuat riwayat…
+            </div>
+          } @else if (detailHistory().length === 0) {
+            <p class="small text-muted mb-0">Belum ada perubahan consent yang tercatat.</p>
+          } @else {
+            <ul class="list-quiet">
+              @for (h of detailHistory(); track h.id) {
+                <li>
+                  <div class="d-flex justify-content-between gap-2">
+                    <span>
+                      {{ h.fromConsentStatus | statusLabel }}
+                      <app-icon name="arrow-right" [size]="12" />
+                      {{ h.toConsentStatus | statusLabel }}
+                      @if (h.toIsOptedOut !== h.fromIsOptedOut) {
+                        <span class="text-muted">({{ h.toIsOptedOut ? 'opt-out' : 'aktif kembali' }})</span>
+                      }
+                    </span>
+                    <small class="text-muted text-nowrap">{{ h.createdAt | dateTime }}</small>
+                  </div>
+                  @if (historyNote(h)) {
+                    <small class="cell-sub">{{ historyNote(h) }}</small>
+                  }
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      </div>
+
+      <div class="app-modal__foot">
+        @if (c.isOptedOut) {
+          <button class="btn btn-outline-success" type="button" (click)="optIn(c)">
+            <app-icon name="bell" [size]="16" /> Cabut opt-out
+          </button>
+        } @else {
+          <button class="btn btn-outline-danger" type="button" (click)="openOptOut(c)">
+            <app-icon name="bell-off" [size]="16" /> Tandai opt-out
+          </button>
+        }
+        <button class="btn btn-primary" type="button" (click)="openEdit(c)">
+          <app-icon name="edit" [size]="16" /> Edit kontak
+        </button>
+      </div>
+    </div>
+  </div>
+}

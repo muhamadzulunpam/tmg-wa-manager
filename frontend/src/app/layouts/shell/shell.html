@@ -1,0 +1,181 @@
+<a class="skip-link" href="#main-content">Lewati ke konten utama</a>
+
+<div class="app-shell" [class.app-shell--collapsed]="collapsed()" [class.app-shell--open]="menuOpen()">
+  <div class="app-backdrop" (click)="closeOverlays()"></div>
+
+  <aside class="app-sidebar">
+    <div class="app-sidebar__top">
+      <a class="app-brand" routerLink="/dashboard" [attr.data-tip]="collapsed() ? 'TMG WA Manager' : ''">
+        <span class="app-brand__mark">
+          <img src="logo-mark.png" alt="Logo TMG WA Manager" width="38" height="38" />
+        </span>
+        <span class="app-brand__text">
+          <strong>TMG WA Manager</strong>
+          <small>Click to Chat</small>
+        </span>
+      </a>
+
+      <button
+        class="app-iconbtn d-none d-lg-inline-flex"
+        type="button"
+        (click)="toggleCollapse()"
+        [attr.data-tip]="toggleLabel()"
+        [attr.aria-label]="toggleLabel()"
+      >
+        <app-icon [name]="collapsed() ? 'panel-left-open' : 'panel-left-close'" [size]="17" />
+      </button>
+    </div>
+
+    <nav class="app-nav" aria-label="Navigasi utama">
+      @for (group of groups; track group.title) {
+        <div class="app-nav__group">
+          <p class="app-nav__group-label">{{ group.title }}</p>
+          @for (item of group.items; track item.path) {
+            <a
+              class="app-nav__link"
+              [routerLink]="item.path"
+              routerLinkActive="app-nav__link--active"
+              #link="routerLinkActive"
+              [attr.aria-current]="link.isActive ? 'page' : null"
+              [attr.data-tip]="collapsed() ? item.label : ''"
+              (click)="closeOverlays()"
+            >
+              <span class="app-nav__icon"><app-icon [name]="item.icon" [size]="18" /></span>
+              <span class="app-nav__label">{{ item.label }}</span>
+            </a>
+          }
+        </div>
+      }
+    </nav>
+
+    <div class="app-sidebar__foot">
+      <div class="app-status-chip" data-tip="Pengiriman masih manual lewat Click to Chat">
+        <span class="app-status-chip__dot"></span>
+        <span class="app-status-chip__text">Cloud API belum diaktifkan</span>
+      </div>
+
+      @if (user; as u) {
+        <div class="app-usercard">
+          @if (collapsed()) {
+            <button class="app-usercard__avatar" type="button" routerLink="/settings" data-tip="Profil & pengaturan">
+              {{ userInitial() }}
+            </button>
+          } @else {
+            <span class="app-usercard__avatar app-usercard__avatar--static">{{ userInitial() }}</span>
+            <div class="app-usercard__meta">
+              <strong>{{ u.displayName }}</strong>
+              <small>{{ u.role }}</small>
+            </div>
+            <button class="app-iconbtn" type="button" (click)="logout()" aria-label="Keluar dari sesi" data-tip="Keluar">
+              <app-icon name="logout" [size]="16" />
+            </button>
+          }
+        </div>
+      }
+    </div>
+  </aside>
+
+  <div class="app-main">
+    <header class="app-topbar">
+      <button class="app-iconbtn d-lg-none" type="button" (click)="toggleMenu()" aria-label="Buka menu navigasi">
+        <app-icon name="panel-left-open" [size]="18" />
+      </button>
+
+      <nav class="app-crumb" aria-label="Breadcrumb">
+        @for (crumb of crumbs(); track crumb; let last = $last) {
+          @if (!last) {
+            <span class="app-crumb__item">{{ crumb }}</span>
+            <app-icon name="chevron-right" [size]="13" class="app-crumb__sep" />
+          } @else {
+            <span class="app-crumb__item app-crumb__item--current" aria-current="page">{{ crumb }}</span>
+          }
+        }
+      </nav>
+
+      <div class="app-topbar__spacer"></div>
+
+      <div class="position-relative">
+        <button
+          class="app-user"
+          type="button"
+          (click)="toggleProfile()"
+          (keydown.escape)="profileOpen.set(false)"
+          aria-haspopup="menu"
+          [attr.aria-expanded]="profileOpen()"
+        >
+          <span class="app-user__avatar">{{ userInitial() }}</span>
+          <span class="app-user__text d-none d-sm-inline">
+            {{ user?.displayName }}
+            <small>{{ user?.role }}</small>
+          </span>
+          <app-icon name="chevron-down" [size]="15" class="app-user__chev" />
+        </button>
+
+        @if (profileOpen()) {
+          <div class="app-menu-scrim" (click)="profileOpen.set(false)"></div>
+          <div class="app-dropdown" role="menu">
+            <p class="app-dropdown__head">
+              {{ user?.displayName }}
+              <small>{{ user?.email }}</small>
+            </p>
+            @if (user?.lastLoginAt) {
+              <p class="app-dropdown__meta">
+                <app-icon name="clock" [size]="13" /> Login terakhir: {{ user?.lastLoginAt | dateTime }}
+              </p>
+            }
+            <div class="app-dropdown__divider"></div>
+            <a class="app-dropdown__item" role="menuitem" routerLink="/settings" (click)="closeOverlays()">
+              <app-icon name="settings" [size]="16" /> Pengaturan akun
+            </a>
+            <button class="app-dropdown__item app-dropdown__item--danger" role="menuitem" type="button" (click)="logout()">
+              <app-icon name="logout" [size]="16" /> Keluar
+            </button>
+          </div>
+        }
+      </div>
+    </header>
+
+    <main class="app-content" id="main-content">
+      <router-outlet />
+    </main>
+  </div>
+</div>
+
+<!-- Toast global -->
+<div class="app-toasts" aria-live="polite">
+  @for (t of toast.toasts(); track t.id) {
+    <div class="app-toast" [class]="'app-toast app-toast--' + t.kind">
+      <app-icon [name]="toastIcon(t.kind)" [size]="16" />
+      <span class="flex-grow-1">{{ t.message }}</span>
+      <button type="button" aria-label="Tutup notifikasi" (click)="toast.dismiss(t.id)">
+        <app-icon name="close" [size]="15" />
+      </button>
+    </div>
+  }
+</div>
+
+<!-- Dialog konfirmasi global -->
+@if (confirm.state(); as state) {
+  <div class="app-modal-backdrop">
+    <div class="app-modal app-modal--confirm" role="dialog" aria-modal="true" [attr.aria-label]="state.options.title">
+      <div class="app-confirm__icon" [class.app-confirm__icon--danger]="state.options.danger">
+        <app-icon [name]="state.options.danger ? 'triangle-alert' : 'circle-alert'" [size]="20" />
+      </div>
+      <h5 class="mb-2">{{ state.options.title }}</h5>
+      <p class="text-muted mb-4">{{ state.options.message }}</p>
+      <div class="d-flex justify-content-end gap-2">
+        <button class="btn btn-sm btn-outline-secondary" type="button" (click)="confirm.answer(false)">
+          {{ state.options.cancelLabel || 'Batal' }}
+        </button>
+        <button
+          class="btn btn-sm"
+          [class]="state.options.danger ? 'btn-danger' : 'btn-primary'"
+          type="button"
+          (click)="confirm.answer(true)"
+        >
+          {{ state.options.confirmLabel || 'Konfirmasi' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

@@ -1,0 +1,377 @@
+<app-page-header
+  [title]="campaign()?.campaignName ?? 'Campaign'"
+  icon="rocket"
+  crumb="Campaign"
+  [subtitle]="campaign()?.description || 'Detail penerima, snapshot pesan, dan riwayat pencatatan.'"
+>
+  @if (campaign(); as c) {
+    <button class="btn btn-sm btn-icon btn-ghost" type="button" (click)="load()" [disabled]="loading()" data-tip="Muat ulang" aria-label="Muat ulang data campaign">
+      <app-icon name="refresh" [size]="15" />
+    </button>
+    <button class="btn btn-outline-secondary btn-sm" type="button" (click)="openAdd()">
+      <app-icon name="users" [size]="15" /> Tambah penerima
+    </button>
+    @if (c.status === 'Draft' || c.status === 'Ready') {
+      <button class="btn btn-primary btn-sm" type="button" (click)="run('start')" [disabled]="busy()">
+        <app-icon name="play" [size]="15" /> Mulai proses
+      </button>
+    }
+    @if (c.status === 'InProgress') {
+      <a class="btn btn-wa btn-sm" [routerLink]="['/campaigns', c.id, 'process']">
+        <app-icon name="send" [size]="15" /> Lanjut proses
+      </a>
+      <button class="btn btn-outline-secondary btn-sm" type="button" (click)="run('complete')" [disabled]="busy()">
+        <app-icon name="circle-check" [size]="15" /> Selesai
+      </button>
+      <button class="btn btn-sm btn-icon btn-ghost btn-ghost--danger" type="button" (click)="run('cancel')" [disabled]="busy()" data-tip="Batalkan campaign" aria-label="Batalkan campaign">
+        <app-icon name="ban" [size]="15" />
+      </button>
+    }
+  }
+</app-page-header>
+
+@if (error(); as message) {
+  <div class="alert alert-danger d-flex justify-content-between align-items-center gap-2">
+    <span class="d-flex align-items-center gap-2">
+      <app-icon name="circle-alert" [size]="16" />
+      <span>{{ message }}</span>
+    </span>
+    <a class="btn btn-sm btn-outline-danger" routerLink="/campaigns">Kembali ke daftar</a>
+  </div>
+}
+
+@if (campaign(); as c) {
+  <section class="app-card app-section">
+    <div class="app-card__body">
+      <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+        <span [class]="c.status | statusClass">{{ c.status | statusLabel }}</span>
+        <span class="meta-dot"><app-icon name="templates" [size]="14" /> {{ c.templateName }}</span>
+        @if (c.scheduledAt) {
+          <span class="meta-dot"><app-icon name="calendar-clock" [size]="14" /> direncanakan {{ c.scheduledAt | dateTime }}</span>
+        }
+        @if (c.startedAt) {
+          <span class="meta-dot"><app-icon name="play" [size]="14" /> mulai {{ c.startedAt | dateTime }}</span>
+        }
+        @if (c.completedAt) {
+          <span class="meta-dot"><app-icon name="circle-check" [size]="14" /> selesai {{ c.completedAt | dateTime }}</span>
+        }
+      </div>
+
+      <div class="d-flex align-items-center gap-3 mb-4">
+        <div class="flex-grow-1 detail-progress">
+          <div class="progress" role="progressbar" [attr.aria-valuenow]="doneShare()" aria-valuemin="0" aria-valuemax="100" aria-label="Progres campaign diproses">
+            <div class="progress-bar" [style.width.%]="doneShare()"></div>
+          </div>
+        </div>
+        <strong class="text-nowrap ui-num">{{ doneShare() }}%</strong>
+      </div>
+
+      <div class="row g-3">
+        <div class="col-6 col-lg-2">
+          <app-stat-card label="Penerima" [value]="c.progress.totalRecipients" icon="users" />
+        </div>
+        <div class="col-6 col-lg-2">
+          <app-stat-card label="Menunggu" [value]="c.progress.pending" icon="hourglass" tone="warning" />
+        </div>
+        <div class="col-6 col-lg-2">
+          <app-stat-card label="Chat dibuka" [value]="c.progress.chatOpened" icon="message-circle" tone="info" />
+        </div>
+        <div class="col-6 col-lg-2">
+          <app-stat-card label="Terkirim" [value]="c.progress.sentManually" icon="square-check" tone="success" />
+        </div>
+        <div class="col-6 col-lg-2">
+          <app-stat-card label="Gagal" [value]="c.progress.failed" icon="circle-x" tone="danger" />
+        </div>
+        <div class="col-6 col-lg-2">
+          <app-stat-card label="Dilewati" [value]="c.progress.skipped" icon="step-forward" tone="muted" />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="notice app-section">
+    <app-icon name="info" [size]="16" />
+    <span>
+      Tautan <strong>click-to-chat</strong> hanya membuka WhatsApp dengan pesan yang sudah terisi. Sistem tidak bisa
+      memastikan pesan benar-benar terkirim, jadi status <em>Terkirim (manual)</em> baru tercatat setelah admin
+      menekan tombol konfirmasi.
+    </span>
+  </div>
+
+  <section class="app-card app-section">
+    <div class="app-card__head">
+      <div>
+        <h2><app-icon name="file-text" [size]="16" /> Snapshot pesan template</h2>
+        <small>Isi pesan saat campaign dibuat/diperbarui. Tiap penerima punya versi sendiri.</small>
+      </div>
+      <button class="btn btn-sm btn-outline-secondary" type="button" (click)="showTemplate.set(!showTemplate())">
+        <app-icon [name]="showTemplate() ? 'eye-off' : 'eye'" [size]="15" /> {{ showTemplate() ? 'Sembunyikan' : 'Lihat' }}
+      </button>
+    </div>
+    @if (showTemplate()) {
+      <div class="app-card__body">
+        <div class="wa-message">{{ c.templateContent }}</div>
+      </div>
+    }
+  </section>
+
+  <section class="app-card app-section">
+    <div class="app-card__head">
+      <div>
+        <h2><app-icon name="users" [size]="16" /> Penerima ({{ filteredRecipients().length }})</h2>
+        <small>Total {{ c.recipients.length }} penerima terdaftar.</small>
+      </div>
+      <select
+        class="form-select form-select-sm w-auto"
+        aria-label="Saring penerima berdasarkan status"
+        (change)="recipientFilter.set($any($event.target).value)"
+      >
+        <option value="">Semua status</option>
+        <option value="Pending">Menunggu</option>
+        <option value="ChatOpened">Chat dibuka</option>
+        <option value="SentManually">Terkirim (manual)</option>
+        <option value="Failed">Gagal</option>
+        <option value="Skipped">Dilewati</option>
+      </select>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Nama</th>
+            <th>Nomor</th>
+            <th>Status</th>
+            <th>Chat dibuka</th>
+            <th>Dikonfirmasi</th>
+            <th>Catatan</th>
+            <th class="text-end">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of filteredRecipients(); track r.id) {
+            <tr>
+              <td>
+                <div class="d-flex align-items-center gap-2">
+                  <span class="ui-avatar ui-avatar--wa">{{ r.recipientName | initials }}</span>
+                  <span class="cell-strong">{{ r.recipientName }}</span>
+                </div>
+              </td>
+              <td><span class="code-chip">{{ r.recipientPhone }}</span></td>
+              <td><span [class]="r.activityStatus | statusClass">{{ r.activityStatus | statusLabel }}</span></td>
+              <td class="small text-muted ui-num">{{ r.openedAt | dateTime }}</td>
+              <td class="small text-muted ui-num">{{ r.manuallyConfirmedAt | dateTime }}</td>
+              <td class="small text-muted">{{ r.notes || '-' }}</td>
+              <td class="text-end">
+                <div class="table-actions justify-content-end">
+                  @if (c.status === 'InProgress') {
+                    <a
+                      class="btn btn-sm btn-icon btn-wa"
+                      [routerLink]="['/campaigns', c.id, 'process']"
+                      data-tip="Proses pengiriman"
+                      [attr.aria-label]="'Proses pengiriman untuk ' + r.recipientName"
+                    >
+                      <app-icon name="send" [size]="15" />
+                    </a>
+                  }
+                  @if (r.activityStatus === 'Pending') {
+                    <button
+                      class="btn btn-sm btn-icon btn-ghost btn-ghost--danger"
+                      type="button"
+                      (click)="removeRecipient(r)"
+                      data-tip="Hapus penerima"
+                      [attr.aria-label]="'Hapus penerima ' + r.recipientName"
+                    >
+                      <app-icon name="delete" [size]="15" />
+                    </button>
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+          @if (filteredRecipients().length === 0) {
+            <tr>
+              <td colspan="7">
+                <app-empty-state
+                  [loading]="loading()"
+                  icon="inbox"
+                  title="Belum ada penerima"
+                  description="Tambahkan penerima dari grup atau kontak yang sudah memberi consent."
+                >
+                  <button class="btn btn-primary btn-sm" type="button" (click)="openAdd()">
+                    <app-icon name="plus" [size]="15" /> Tambah penerima
+                  </button>
+                </app-empty-state>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="app-card app-section">
+    <div class="app-card__head">
+      <div>
+        <h2><app-icon name="history" [size]="16" /> Riwayat aktivitas campaign</h2>
+        <small>Setiap perubahan status dicatat beserta pengguna dan waktunya.</small>
+      </div>
+      <a class="btn btn-sm btn-outline-secondary" routerLink="/history" [queryParams]="{ campaignId: c.id }">
+        Semua riwayat <app-icon name="arrow-right" [size]="15" />
+      </a>
+    </div>
+    <div class="app-card__body">
+      @if (activities().length === 0) {
+        <p class="text-muted small mb-0">Belum ada aktivitas tercatat untuk campaign ini.</p>
+      } @else {
+        <ul class="list-quiet">
+          @for (a of activities().slice(0, 12); track a.id) {
+            <li class="d-flex justify-content-between gap-3 align-items-start">
+              <span class="min-w-0">
+                <strong class="d-block">{{ a.recipientName }}</strong>
+                <span [class]="a.activityStatus | statusClass">{{ a.activityStatus | statusLabel }}</span>
+                @if (a.notes) {
+                  <span class="text-muted d-block small mt-1">{{ a.notes }}</span>
+                }
+              </span>
+              <small class="text-muted ui-num text-end">{{ a.createdAt | dateTime }} • {{ a.performedBy || 'Sistem' }}</small>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  </section>
+}
+
+@if (addOpen()) {
+  <div class="app-modal-backdrop" (click)="closeAdd()">
+    <div class="app-modal app-modal--wide" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <div class="app-modal__head">
+        <div>
+          <h5 class="mb-1">Tambah penerima campaign</h5>
+          <small>
+            Kontak opt-out, tanpa consent, atau bernomor tidak valid dilewati otomatis dan dilaporkan di hasil akhir.
+          </small>
+        </div>
+        <button class="btn btn-sm btn-icon btn-ghost" type="button" (click)="closeAdd()" aria-label="Tutup">
+          <app-icon name="close" [size]="16" />
+        </button>
+      </div>
+
+      <div class="ui-tabs mb-3" role="tablist">
+        <button
+          type="button"
+          role="tab"
+          [class.is-active]="addTab() === 'groups'"
+          [attr.aria-selected]="addTab() === 'groups'"
+          (click)="addTab.set('groups')"
+        >
+          <app-icon name="groups" [size]="15" /> Dari grup ({{ pickedGroups().length }})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          [class.is-active]="addTab() === 'contacts'"
+          [attr.aria-selected]="addTab() === 'contacts'"
+          (click)="addTab.set('contacts')"
+        >
+          <app-icon name="contacts" [size]="15" /> Dari kontak ({{ pickedContacts().length }})
+        </button>
+      </div>
+
+      @if (addBusy() && !addResult()) {
+        <div class="d-flex align-items-center gap-2 text-muted small mb-2">
+          <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Menambahkan penerima…
+        </div>
+      }
+
+      @if (addTab() === 'groups') {
+        <div class="member-list">
+          @if (groups().length === 0) {
+            <p class="small text-muted mb-0">Belum ada grup kontak.</p>
+          } @else {
+            @for (g of groups(); track g.id) {
+              <label class="member-row member-row--pick">
+                <span class="d-flex align-items-center gap-2">
+                  <input
+                    class="form-check-input"
+                    type="checkbox"
+                    [checked]="isPicked('pickedGroups', g.id)"
+                    (change)="togglePick('pickedGroups', g.id)"
+                  />
+                  <app-icon name="folder" [size]="15" />
+                  <span class="min-w-0">
+                    <strong>{{ g.name }}</strong>
+                    <small class="cell-sub">{{ g.memberCount }} anggota • {{ g.description || 'tanpa deskripsi' }}</small>
+                  </span>
+                </span>
+              </label>
+            }
+          }
+        </div>
+      } @else {
+        <div class="ui-search mb-2">
+          <app-icon name="search" [size]="15" />
+          <input
+            class="form-control form-control-sm"
+            type="search"
+            placeholder="Cari nama atau nomor…"
+            aria-label="Cari kontak"
+            [value]="candidateSearch()"
+            (input)="onCandidateSearch($event)"
+          />
+        </div>
+        <div class="member-list">
+          @if (visibleCandidates().length === 0) {
+            <p class="small text-muted mb-0">
+              Tidak ada kontak layak kirim yang belum ditambahkan. Cek status consent kontak di halaman Kontak.
+            </p>
+          } @else {
+            @for (k of visibleCandidates(); track k.id) {
+              <label class="member-row member-row--pick">
+                <span class="d-flex align-items-center gap-2">
+                  <input
+                    class="form-check-input"
+                    type="checkbox"
+                    [checked]="isPicked('pickedContacts', k.id)"
+                    (change)="togglePick('pickedContacts', k.id)"
+                  />
+                  <span class="ui-avatar">{{ k.fullName | initials }}</span>
+                  <span class="min-w-0">
+                    <strong>{{ k.fullName }}</strong>
+                    <small class="cell-sub ui-num">{{ k.phoneNumber }}{{ k.company ? ' • ' + k.company : '' }}</small>
+                  </span>
+                </span>
+              </label>
+            }
+          }
+        </div>
+      }
+
+      @if (addResult(); as res) {
+        <div class="notice notice--info mt-3">
+          <app-icon name="circle-check" [size]="16" />
+          <span>
+            <strong>{{ res.added }}</strong> penerima ditambahkan. Dilewati: {{ res.skippedAlreadyExist }} sudah ada,
+            {{ res.skippedOptedOut }} opt-out, {{ res.skippedNoConsent }} tanpa consent,
+            {{ res.skippedInvalidPhone }} nomor tidak valid.
+            @for (w of res.warnings; track $index) {
+              <span class="d-block small">• {{ w }}</span>
+            }
+          </span>
+        </div>
+      }
+
+      <div class="app-modal__foot">
+        <button class="btn btn-outline-secondary" type="button" (click)="closeAdd()">Tutup</button>
+        <button class="btn btn-primary" type="button" (click)="submitAdd()" [disabled]="addBusy()">
+          @if (addBusy()) {
+            <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Menambahkan…
+          } @else {
+            <app-icon name="plus" [size]="16" /> Tambahkan penerima
+          }
+        </button>
+      </div>
+    </div>
+  </div>
+}

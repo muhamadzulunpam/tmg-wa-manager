@@ -1,0 +1,185 @@
+<app-page-header
+  title="Dashboard"
+  icon="dashboard"
+  subtitle="Ringkasan kontak, pencatatan status terkirim, dan aktivitas campaign."
+  [overlap]="!!summary()"
+>
+  <button class="btn btn-outline-secondary btn-sm" type="button" (click)="load()" [disabled]="loading()">
+    <app-icon name="refresh" [size]="15" /> Muat ulang
+  </button>
+  <a class="btn btn-primary btn-sm" routerLink="/campaigns">
+    Kelola Campaign <app-icon name="arrow-right" [size]="15" />
+  </a>
+</app-page-header>
+
+@if (error(); as message) {
+  <div class="alert alert-danger justify-content-between align-items-center">
+    <span class="d-flex align-items-start gap-2">
+      <app-icon name="circle-alert" [size]="16" />
+      <span>{{ message }}</span>
+    </span>
+    <button class="btn btn-sm btn-outline-danger" type="button" (click)="load()">Coba lagi</button>
+  </div>
+}
+
+@if (summary(); as s) {
+  <div class="row g-3 app-section stat-grid">
+    <div class="col-6 col-xl-3">
+      <app-stat-card label="Total Kontak" [value]="s.totalContacts" icon="users" [hint]="s.activeContacts + ' aktif'" />
+    </div>
+    <div class="col-6 col-xl-3">
+      <app-stat-card
+        label="Sudah Terkirim"
+        [value]="s.messagesRecordedSent"
+        icon="send"
+        tone="success"
+        [hint]="sentHint()"
+      />
+    </div>
+    <div class="col-6 col-xl-3">
+      <app-stat-card
+        label="Tidak Terkirim"
+        [value]="s.notSentRecipients"
+        icon="circle-x"
+        tone="danger"
+        [hint]="notSentHint()"
+      />
+    </div>
+    <div class="col-6 col-xl-3">
+      <app-stat-card
+        label="Campaign Berjalan"
+        [value]="s.inProgressCampaigns"
+        icon="rocket"
+        tone="info"
+        [hint]="s.totalCampaigns + ' total'"
+      />
+    </div>
+  </div>
+
+  <div class="notice app-section">
+    <app-icon name="info" [size]="16" />
+    <span>
+      <strong>Cara membaca angka di halaman ini:</strong> status <em>Terkirim (manual)</em> berarti admin menekan tombol
+      konfirmasi setelah mengirim lewat WhatsApp. Sistem tidak menerima laporan delivery dari WhatsApp, jadi angka ini
+      bukan bukti pesan sampai ke ponsel penerima.
+      <button class="btn btn-sm btn-ghost ms-1" type="button" (click)="copyDisclaimer()">
+        <app-icon name="copy" [size]="14" /> Salin catatan
+      </button>
+    </span>
+  </div>
+
+  <div class="row g-3 app-section">
+    <div class="col-12 col-xl-7">
+      <section class="app-card h-100">
+        <div class="app-card__head">
+          <div>
+            <h2><app-icon name="chart-column" [size]="16" /> Aktivitas per Campaign</h2>
+            <small>Hasil pencatatan admin, diurutkan dari campaign terbaru.</small>
+          </div>
+        </div>
+        <div class="app-card__body">
+          @if (campaignBar(); as cfg) {
+            <app-chart [chartConfig]="cfg" />
+          } @else {
+            <app-empty-state
+              [loading]="loading()"
+              icon="chart-column"
+              title="Belum ada aktivitas"
+              description="Mulakan satu campaign dan catat minimal satu penerima untuk melihat grafik ini."
+            />
+          }
+        </div>
+      </section>
+    </div>
+
+    <div class="col-12 col-xl-5">
+      <section class="app-card h-100">
+        <div class="app-card__head">
+          <div>
+            <h2><app-icon name="chart-pie" [size]="16" /> Status Penerima</h2>
+            <small>Seluruh penerima dari semua campaign.</small>
+          </div>
+        </div>
+        <div class="app-card__body">
+          @if (statusDoughnut(); as cfg) {
+            <app-chart [chartConfig]="cfg" />
+          } @else {
+            <app-empty-state
+              [loading]="loading()"
+              icon="users"
+              title="Belum ada penerima"
+              description="Tambahkan penerima ke sebuah campaign untuk melihat distribusi status."
+            />
+          }
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="row g-3 app-section">
+    <div class="col-12 col-xl-7">
+      <section class="app-card h-100">
+        <div class="app-card__head">
+          <div>
+            <h2><app-icon name="trend" [size]="16" /> Tren 6 Bulan Terakhir</h2>
+            <small>Campaign dibuat vs pesan tercatat terkirim.</small>
+          </div>
+        </div>
+        <div class="app-card__body">
+          @if (trendLine(); as cfg) {
+            <app-chart [chartConfig]="cfg" />
+          } @else {
+            <app-empty-state icon="trend" title="Belum ada tren" description="Data akan muncul setelah ada aktivitas." />
+          }
+        </div>
+      </section>
+    </div>
+
+    <div class="col-12 col-xl-5">
+      <section class="app-card h-100">
+        <div class="app-card__head">
+          <div>
+            <h2><app-icon name="activity" [size]="16" /> Aktivitas Terbaru</h2>
+            <small>Campaign, import, dan pencatatan status.</small>
+          </div>
+          <a class="btn btn-sm btn-outline-secondary" routerLink="/history">Semua riwayat</a>
+        </div>
+        <div class="app-card__body">
+          @if (data()?.recentActivities?.length) {
+            <ul class="list-quiet activity-list">
+              @for (item of data()?.recentActivities; track item.occurredAt + item.title) {
+                <li class="d-flex gap-3 align-items-start">
+                  <span class="activity-list__icon" [attr.data-type]="item.type">
+                    <app-icon [name]="iconFor(item.type)" [size]="15" />
+                  </span>
+                  <div class="flex-grow-1 min-w-0">
+                    <p class="mb-0 fw-semibold">{{ item.title }}</p>
+                    @if (item.detail) {
+                      <small class="text-muted">{{ activityDetail(item) }}</small>
+                    }
+                  </div>
+                  <small class="text-nowrap text-muted ui-num">{{ item.occurredAt | dateTime }}</small>
+                </li>
+              }
+            </ul>
+          } @else {
+            <app-empty-state
+              [loading]="loading()"
+              icon="clipboard-list"
+              title="Belum ada aktivitas"
+              description="Aktivitas pertama akan muncul di sini setelah Anda membuat campaign atau mengimpor kontak."
+            />
+          }
+        </div>
+      </section>
+    </div>
+  </div>
+} @else if (!loading()) {
+  <div class="app-card">
+    <app-empty-state
+      icon="database"
+      title="Data dashboard belum tersedia"
+      description="API tidak mengembalikan data. Pastikan backend berjalan dan login Anda masih aktif."
+    />
+  </div>
+}
